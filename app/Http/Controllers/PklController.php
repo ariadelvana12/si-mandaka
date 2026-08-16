@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Pkl;
+use App\Models\Perusahaan;
+use App\Models\Kelas;
+use App\Models\Siswa;
+use Illuminate\Http\Request;
+
+class PklController extends Controller
+{
+    // 1. Tampil Daftar Perusahaan
+    public function index(Request $request)
+    {
+        $query = Perusahaan::withCount('pkls');
+        
+        if ($request->has('search') && $request->search != '') {
+            $query->where('nama_perusahaan', 'like', '%' . $request->search . '%');
+        }
+
+        $perusahaans = $query->latest()->paginate(10)->appends($request->all());
+        
+        return view('pkl.index', compact('perusahaans'));
+    }
+
+    // 2. Tambah Perusahaan Baru
+    public function storePerusahaan(Request $request)
+    {
+        $request->validate(['nama_perusahaan' => 'required']);
+        Perusahaan::create($request->all());
+        return back()->with('success', 'Perusahaan berhasil ditambahkan!');
+    }
+
+    // 3. Tampil Daftar Kelas di Perusahaan Tertentu
+    public function showKelas($perusahaan_id)
+    {
+        $perusahaan = Perusahaan::findOrFail($perusahaan_id);
+        
+        // Ambil kelas yang sudah ada siswa PKL di perusahaan ini
+        $kelasIds = Pkl::where('perusahaan_id', $perusahaan_id)
+                       ->join('siswas', 'pkls.siswa_id', '=', 'siswas.id')
+                       ->pluck('siswas.kelas_id')
+                       ->unique();
+        
+        $kelasMapped = Kelas::whereIn('id', $kelasIds)->get();
+        $semuaKelas = Kelas::all(); // Untuk form nambah siswa dari kelas baru
+
+        return view('pkl.kelas', compact('perusahaan', 'kelasMapped', 'semuaKelas'));
+    }
+
+    // 4. Tampil Siswa PKL per Kelas & Perusahaan
+    public function showSiswa($perusahaan_id, $kelas_id)
+    {
+        $perusahaan = Perusahaan::findOrFail($perusahaan_id);
+        $kelas = Kelas::findOrFail($kelas_id);
+        
+        // Ambil data PKL + Biodata Siswanya
+        $pkls = Pkl::with('siswa')
+                   ->where('perusahaan_id', $perusahaan_id)
+                   ->whereHas('siswa', function($q) use($kelas_id) {
+                       $q->where('kelas_id', $kelas_id);
+                   })->get();
+                   
+        // Siswa di kelas ini yang belum masuk PKL manapun
+        $siswaTersedia = Siswa::where('kelas_id', $kelas_id)
+                              ->whereNotIn('id', Pkl::pluck('siswa_id'))
+                              ->get();
+
+        return view('pkl.siswa', compact('perusahaan', 'kelas', 'pkls', 'siswaTersedia'));
+    }
+
+    // 5. Tambah Mapping Siswa ke PKL
+    public function storeMapping(Request $request)
+    {
+        $request->validate(['siswa_id' => 'required', 'perusahaan_id' => 'required']);
+
+        Pkl::create([
+            'siswa_id' => $request->siswa_id,
+            'perusahaan_id' => $request->perusahaan_id,
+        ]);
+
+        return back()->with('success', 'Siswa berhasil dimasukkan ke daftar PKL Perusahaan ini!');
+    }
+
+    // 6. Update Form Spesifik PKL (Baju, Penyakit, dll)
+    public function updatePkl(Request $request, $id)
+    {
+        $pkl = Pkl::findOrFail($id);
+        $data = $request->except(['_token', '_method', 'foto']);
+
+        if ($request->hasFile('foto')) {
+            $request->validate(['foto' => 'mimes:jpg,jpeg,png|max:500']);
+            $data['foto'] = $request->file('foto')->store('foto_pkl', 'public');
+        }
+
+        $pkl->update($data);
+        return back()->with('success', 'Data formulir PKL Siswa berhasil diperbarui!');
+    }
+
+    // 7. Hapus Siswa dari PKL Perusahaan
+    public function destroyPkl($id)
+    {
+        Pkl::findOrFail($id)->delete();
+        return back()->with('success', 'Siswa dihapus dari daftar PKL perusahaan ini!');
+    }
+    // 8. Tarik Semua Siswa Satu Kelas Secara Massal (SINKRONISASI)
+    public function tarikKelas(Request $request, $perusahaan_id)
+    {
+        $request->validate(['kelas_id' => 'required']);
+        $kelas = Kelas::findOrFail($request->kelas_id);
+        
+        // Cari siswa yang duduk di kelas ini, TAPI belum masuk ke tabel PKL mana pun
+        $siswas = Siswa::where('kelas_id', $kelas->id)
+                       ->whereNotIn('id', Pkl::pluck('siswa_id'))
+                       ->get();
+
+        if ($siswas->isEmpty()) {
+            return back()->with('error', 'Gagal! Kelas kosong atau semua siswa di kelas ini sudah di-mapping ke perusahaan lain.');
+        }
+
+        $berhasil = 0;
+        foreach ($siswas as $siswa) {
+            Pkl::create([
+                'siswa_id' => $siswa->id,
+                'perusahaan_id' => $perusahaan_id,
+            ]);
+            $berhasil++;
+        }
+
+        // Arahkan langsung ke halaman siswa di perusahaan tersebut
+        return redirect("/pkl/{$perusahaan_id}/kelas/{$kelas->id}")
+               ->with('success', "Sinkronisasi berhasil! $berhasil siswa dari kelas {$kelas->nama_kelas} otomatis masuk ke perusahaan ini.");
+    }
+}
