@@ -15,6 +15,7 @@
             $userRoles = auth()->check() && is_array(auth()->user()->role) ? auth()->user()->role : [];
             $isAdminOrGuru = in_array('Admin', $userRoles) || in_array('Guru', $userRoles);
             $isSekretaris = in_array('Sekretaris', $userRoles);
+            $isSiswa = in_array('Siswa', $userRoles); // Tambahan deteksi Siswa
         @endphp
 
         <!-- ======================= -->
@@ -55,7 +56,6 @@
         <!-- ======================= -->
         <!-- MENU SISWA (BISA DILIHAT SEMUA) -->
         <!-- ======================= -->
-        <!-- Catatan: Jika Admin/Guru belum ada menu khusus, menu ini akan merapat ke atas -->
         @if(!$isAdminOrGuru)
             <p class="px-3 text-[11px] font-extrabold text-gray-400 uppercase tracking-widest mb-2 mt-6">Menu Siswa</p>
         @endif
@@ -69,6 +69,40 @@
             <a href="/kehadiran" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition {{ Request::is('kehadiran*') ? 'bg-maarif-50 text-maarif-700' : 'hover:bg-gray-50 hover:text-gray-900' }}">
                 <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.35 3.836c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m8.9-4.414c.376.023.75.05 1.124.08 1.131.094 1.976 1.057 1.976 2.192V16.5A2.25 2.25 0 0 1 18 18.75h-2.25m-7.5-10.5H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V18.75m-7.5-10.5h6.375c.621 0 1.125.504 1.125 1.125v9.375c0 .621-.504 1.125-1.125 1.125H6.375c-.621 0-1.125-.504-1.125-1.125V9.375c0-.621.504-1.125 1.125-1.125Z" /></svg> Data Kehadiran
             </a>
+        @endif
+
+        <!-- ======================= -->
+        <!-- 🌟 HANYA SISWA & SEKRETARIS -->
+        <!-- ======================= -->
+        @if($isSiswa || $isSekretaris)
+            <p class="px-3 text-[11px] font-extrabold text-gray-400 uppercase tracking-widest mb-2 mt-6">Akademik & Karir</p>
+            
+            <a href="/coming-soon" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition hover:bg-gray-50 hover:text-gray-900">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg> Data PKL
+            </a>
+
+            <a href="/coming-soon" class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition hover:bg-gray-50 hover:text-gray-900">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg> Data US-1
+            </a>
+
+            <!-- Submenu AGIT/SNPMB untuk Siswa -->
+            <div>
+                <button onclick="toggleSubmenu('submenu-agit-siswa', 'icon-agit-siswa')" class="w-full flex items-center justify-between px-3 py-2.5 hover:bg-gray-50 hover:text-gray-900 rounded-xl transition focus:outline-none">
+                    <div class="flex items-center gap-3"><svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"></path></svg> AGIT/SNPMB</div>
+                    <svg id="icon-agit-siswa" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div id="submenu-agit-siswa" class="hidden flex-col pl-11 pr-3 py-1 space-y-1">
+                    <a href="/coming-soon" class="flex items-center gap-2 py-2 transition font-medium text-gray-500 hover:text-gray-900">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg> KIP
+                    </a>
+                    <a href="/coming-soon" class="flex items-center gap-2 py-2 transition font-medium text-gray-500 hover:text-gray-900">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"></path></svg> SNBP
+                    </a>
+                    <a href="/coming-soon" class="flex items-center gap-2 py-2 transition font-medium text-gray-500 hover:text-gray-900">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg> SNBT
+                    </a>
+                </div>
+            </div>
         @endif
 
         <!-- ======================= -->

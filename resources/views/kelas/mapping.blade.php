@@ -14,10 +14,23 @@
             <h1 class="text-2xl font-bold text-gray-900">Kelas {{ $kelas->nama_kelas }}</h1>
             <p class="text-sm text-gray-500 font-medium mt-1">Total: {{ $siswaDiKelas->count() }} Siswa di kelas ini.</p>
         </div>
-        <a href="/kelas" class="w-full sm:w-auto justify-center bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold py-2.5 px-5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm">
-            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-            <span>Kembali</span>
-        </a>
+        
+        <!-- KUMPULAN TOMBOL AKSI -->
+        <div class="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+            <!-- Tombol Undo Terakhir -->
+            <form action="/kelas/{{ $kelas->id }}/mapping/undo" method="POST" class="w-full sm:w-auto" onsubmit="return confirm('Batalkan siswa yang terakhir kali dimasukkan ke kelas ini?');">
+                @csrf
+                <button type="submit" class="w-full sm:w-auto justify-center bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center gap-2 text-sm">
+                    <svg class="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
+                    <span>Undo Terakhir</span>
+                </button>
+            </form>
+
+            <a href="/kelas" class="w-full sm:w-auto justify-center bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold py-2.5 px-5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                <span>Kembali</span>
+            </a>
+        </div>
     </div>
 
     <!-- DUAL PANEL LAYOUT -->
@@ -26,8 +39,18 @@
         <!-- PANEL KIRI: DAFTAR SISWA BELUM PUNYA KELAS -->
         <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-[600px]">
             <div class="p-4 sm:px-6 border-b border-gray-100 bg-gray-50/50 flex justify-between items-center shrink-0">
-                <h3 class="font-bold text-gray-900">Siswa Tersedia</h3>
-                <span class="bg-gray-200 text-gray-700 text-xs font-bold px-2 py-1 rounded-md">{{ $siswaTersedia->count() }} Data</span>
+                <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-gray-900">Siswa Tersedia</h3>
+                    <span class="bg-gray-200 text-gray-700 text-xs font-bold px-2 py-1 rounded-md">{{ $siswaTersedia->count() }} Data</span>
+                </div>
+                
+                <!-- 🌟 TOMBOL SELECT ALL DITAMBAHKAN DI SINI -->
+                @if($siswaTersedia->count() > 0)
+                <label class="inline-flex items-center cursor-pointer group">
+                    <input type="checkbox" id="check-all" class="rounded border-gray-300 text-maarif-600 focus:ring-maarif-600 w-4 h-4 cursor-pointer" onchange="toggleCheckboxes(this)">
+                    <span class="ml-2 text-[13px] text-gray-600 font-bold group-hover:text-maarif-600 transition">Pilih Semua</span>
+                </label>
+                @endif
             </div>
             
             <form action="/kelas/{{ $kelas->id }}/mapping" method="POST" class="flex flex-col h-full overflow-hidden">
@@ -35,7 +58,8 @@
                 <div class="flex-1 overflow-y-auto custom-scrollbar p-2">
                     @forelse($siswaTersedia as $siswa)
                         <label class="flex items-center gap-3 p-3 hover:bg-maarif-50/50 rounded-xl cursor-pointer transition group border border-transparent hover:border-maarif-100">
-                            <input type="checkbox" name="siswa_ids[]" value="{{ $siswa->id }}" class="w-5 h-5 text-maarif-600 border-gray-300 rounded focus:ring-maarif-600 transition cursor-pointer">
+                            <!-- 🌟 Class siswa-checkbox-kelas ditambahkan di sini, dan name diubah ke siswa_id[] -->
+                            <input type="checkbox" name="siswa_id[]" value="{{ $siswa->id }}" class="siswa-checkbox-kelas w-5 h-5 text-maarif-600 border-gray-300 rounded focus:ring-maarif-600 transition cursor-pointer">
                             <div>
                                 <p class="text-sm font-bold text-gray-900 group-hover:text-maarif-700 transition">{{ $siswa->nama_lengkap }}</p>
                                 <p class="text-[12px] text-gray-500 font-medium">NIS: {{ $siswa->nis }} &bull; {{ $siswa->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}</p>
@@ -121,7 +145,17 @@
         </div>
     @endif
 
+    <!-- 🌟 JAVASCRIPT UNTUK SELECT ALL -->
     <script>
+        // Fungsi Select All
+        function toggleCheckboxes(source) {
+            let checkboxes = document.querySelectorAll('.siswa-checkbox-kelas');
+            for(let i=0; i<checkboxes.length; i++) {
+                checkboxes[i].checked = source.checked;
+            }
+        }
+
+        // Script Bawaan Toast
         document.addEventListener('DOMContentLoaded', function() {
             const toastSuccess = document.getElementById('toast-success');
             const toastError = document.getElementById('toast-error');

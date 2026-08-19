@@ -12,11 +12,20 @@
             <h1 class="text-2xl font-bold text-gray-900">{{ $perusahaan->nama_perusahaan }}</h1>
             <p class="text-sm text-gray-500 font-medium mt-1">Pilih kelas untuk melihat siswa yang ditempatkan di sini.</p>
         </div>
-        <!-- Ubah Nama Tombol -->
-        <button onclick="openModal('modal-pilih-kelas')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-5 rounded-xl shadow-sm transition flex items-center gap-2 text-sm">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-            Tarik Data Siswa (Massal)
-        </button>
+        
+        <!-- 🌟 INI YANG DIUBAH: Menjadi Dua Tombol (Manual & Massal) -->
+        <div class="flex flex-col sm:flex-row gap-2">
+            <!-- Tombol Tarik Manual -->
+            <button onclick="openModal('modal-pilih-manual')" class="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 font-bold py-2.5 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
+                Tarik Manual
+            </button>
+            <!-- Tombol Tarik Massal -->
+            <button onclick="openModal('modal-pilih-kelas')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                Tarik Massal
+            </button>
+        </div>
     </div>
 
     <!-- Grid Kelas -->
@@ -24,13 +33,11 @@
         @forelse($kelasMapped as $kls)
             <div class="relative bg-white border border-gray-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition hover:border-indigo-200 group">
                 
-                <!-- 🌟 INI TOMBOL EDIT & DELETE DI POJOK KANAN ATAS 🌟 -->
+                <!-- 🌟 TOMBOL EDIT & DELETE DI POJOK KANAN ATAS 🌟 -->
                 <div class="absolute top-4 right-4 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                    <!-- Tombol Edit (Akses Cepat ke Daftar Siswa) -->
                     <a href="/pkl/{{ $perusahaan->id }}/kelas/{{ $kls->id }}" class="p-1.5 text-amber-500 bg-amber-50 hover:bg-amber-100 rounded-lg transition" title="Edit Data Siswa">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                     </a>
-                    <!-- Tombol Delete (Hapus Massal) -->
                     <button type="button" onclick="openModal('modal-hapus-kelas-{{ $kls->id }}')" class="p-1.5 text-red-500 bg-red-50 hover:bg-red-100 rounded-lg transition" title="Hapus Kelas dari Perusahaan">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
                     </button>
@@ -46,7 +53,7 @@
                     Buka Daftar Siswa
                 </a>
 
-                <!-- ==================== MODAL HAPUS KELAS MAPPING ==================== -->
+                <!-- MODAL HAPUS KELAS MAPPING -->
                 <div id="modal-hapus-kelas-{{ $kls->id }}" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300">
                     <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onclick="closeModal('modal-hapus-kelas-{{ $kls->id }}')"></div>
                     <div class="flex items-center justify-center min-h-screen px-4 py-10 text-center sm:p-0">
@@ -83,7 +90,7 @@
         @endforelse
     </div>
 
-    <!-- Modal Pilih Kelas -->
+    <!-- Modal Pilih Kelas (Tarik MASSAL) -->
     <div id="modal-pilih-kelas" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300">
         <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onclick="closeModal('modal-pilih-kelas')"></div>
         <div class="flex items-center justify-center min-h-screen px-4 text-center sm:p-0">
@@ -92,7 +99,6 @@
                     <h3 class="text-lg font-bold text-gray-900">Tarik Data Siswa (Massal)</h3>
                 </div>
                 
-                <!-- 🌟 INI YANG DIUBAH: Menggunakan Form POST untuk Action Tarik Kelas -->
                 <form action="/pkl/{{ $perusahaan->id }}/tarik-kelas" method="POST" onsubmit="return confirm('Yakin ingin menarik semua siswa dari kelas ini ke perusahaan {{ $perusahaan->nama_perusahaan }}?');">
                     @csrf
                     <div class="px-4 py-5 sm:p-6 bg-gray-50/50">
@@ -112,7 +118,35 @@
                         <button type="button" onclick="closeModal('modal-pilih-kelas')" class="w-full sm:w-auto inline-flex justify-center rounded-xl border border-gray-300 px-5 py-2.5 bg-white text-gray-700 font-bold hover:bg-gray-50 transition">Batal</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
 
+    <!-- 🌟 TAMBAHAN: Modal Pilih Kelas (Tarik MANUAL) -->
+    <div id="modal-pilih-manual" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onclick="closeModal('modal-pilih-manual')"></div>
+        <div class="flex items-center justify-center min-h-screen px-4 text-center sm:p-0">
+            <div class="relative bg-white rounded-2xl text-left overflow-hidden shadow-xl transform sm:max-w-md w-full scale-transition">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4 border-b border-gray-100">
+                    <h3 class="text-lg font-bold text-gray-900">Tarik Data Siswa (Manual)</h3>
+                </div>
+                <!-- Redirect ke halaman Daftar Siswa -->
+                <form onsubmit="event.preventDefault(); window.location.href='/pkl/{{ $perusahaan->id }}/kelas/' + this.kelas_id.value;">
+                    <div class="px-4 py-5 sm:p-6 bg-gray-50/50">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Pilih kelas yang akan dikelola:</label>
+                        <select name="kelas_id" class="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-200 outline-none transition" required>
+                            <option value="" disabled selected>-- Pilih Kelas --</option>
+                            @foreach($semuaKelas as $k)
+                                <option value="{{ $k->id }}">{{ $k->nama_kelas }}</option>
+                            @endforeach
+                        </select>
+                        <p class="text-[13px] text-gray-500 mt-3 leading-snug">Sistem akan membuka daftar siswa, Anda bisa mencentang/memilih siswa mana saja secara spesifik.</p>
+                    </div>
+                    <div class="bg-white px-4 py-4 sm:px-6 flex flex-col sm:flex-row-reverse gap-2 border-t border-gray-100">
+                        <button type="submit" class="w-full sm:w-auto inline-flex justify-center rounded-xl px-5 py-2.5 bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition">Buka Daftar Siswa</button>
+                        <button type="button" onclick="closeModal('modal-pilih-manual')" class="w-full sm:w-auto inline-flex justify-center rounded-xl border border-gray-300 px-5 py-2.5 bg-white text-gray-700 font-bold hover:bg-gray-50 transition">Batal</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

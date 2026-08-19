@@ -60,20 +60,31 @@ class PklController extends Controller
     }
 
     // 4. Tampil Siswa PKL per Kelas & Perusahaan
-    public function showSiswa($perusahaan_id, $kelas_id)
+    // 4. Tampil Siswa PKL per Kelas & Perusahaan (Dengan Search & Pagination)
+    public function showSiswa(Request $request, $perusahaan_id, $kelas_id)
     {
         $perusahaan = Perusahaan::findOrFail($perusahaan_id);
         $kelas = Kelas::findOrFail($kelas_id);
         
-        // Ambil data PKL + Biodata Siswanya
-        $pkls = Pkl::with('siswa')
+        $query = Pkl::with('siswa')
                    ->where('perusahaan_id', $perusahaan_id)
                    ->whereHas('siswa', function($q) use($kelas_id) {
                        $q->where('kelas_id', $kelas_id);
-                   })->get();
+                   });
                    
-        // Siswa di kelas ini yang belum masuk PKL manapun
-        $siswaTersedia = Siswa::where('kelas_id', $kelas_id)
+        // Fitur Pencarian (Berdasarkan Nama atau NIS)
+        if ($request->has('search') && $request->search != '') {
+            $query->whereHas('siswa', function($q) use($request) {
+                $q->where('nama_lengkap', 'like', '%' . $request->search . '%')
+                  ->orWhere('nis', 'like', '%' . $request->search . '%');
+            });
+        }
+
+        // Pagination 10 data per halaman
+        $pkls = $query->paginate(10)->appends($request->all());
+                   
+        // Siswa di kelas ini yang belum masuk PKL manapun (untuk Modal Tambah Manual)
+        $siswaTersedia = \App\Models\Siswa::where('kelas_id', $kelas_id)
                               ->whereNotIn('id', Pkl::pluck('siswa_id'))
                               ->get();
 
@@ -154,5 +165,16 @@ class PklController extends Controller
            ->delete();
            
         return back()->with('success', 'Mapping seluruh siswa dari kelas tersebut berhasil dihapus dari perusahaan ini!');
+    }
+    // 11. Hapus Mapping Siswa secara Massal (Checkbox)
+    public function destroyMassal(Request $request, $perusahaan_id, $kelas_id)
+    {
+        if(!$request->has('pkl_ids')) {
+            return back()->with('error', 'Pilih minimal satu siswa untuk dihapus!');
+        }
+
+        Pkl::whereIn('id', $request->pkl_ids)->delete();
+        
+        return back()->with('success', count($request->pkl_ids) . ' Data mapping siswa berhasil dihapus!');
     }
 }

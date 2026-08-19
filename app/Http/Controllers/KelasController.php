@@ -123,18 +123,44 @@ class KelasController extends Controller
     }
 
     // Proses Simpan Centangan Siswa ke Kelas
-    public function storeMapping(Request $request, $id)
+  public function storeMapping(Request $request, $kelas_id)
     {
+        if(!$request->has('siswa_id')) {
+            return back()->with('error', 'Gagal! Belum ada siswa yang diceklis.');
+        }
+
         $request->validate([
-            'siswa_ids' => 'required|array',
-        ], [
-            'siswa_ids.required' => 'Pilih minimal satu siswa untuk dimasukkan!'
+            'siswa_id' => 'required|array'
         ]);
 
-        // Masukkan semua siswa yang dicentang ke kelas ini
-        Siswa::whereIn('id', $request->siswa_ids)->update(['kelas_id' => $id]);
+        // Masukkan siswa ke kelas ini secara massal, 
+        // dan seragamkan waktu update-nya (untuk patokan fitur Undo nanti)
+        \App\Models\Siswa::whereIn('id', $request->siswa_id)->update([
+            'kelas_id' => $kelas_id,
+            'updated_at' => now() 
+        ]);
 
-        return back()->with('success', 'Siswa berhasil ditambahkan ke kelas!');
+        return back()->with('success', count($request->siswa_id) . ' Siswa berhasil dimasukkan ke kelas ini!');
+    }
+
+    public function undoMapping($kelas_id)
+    {
+        // Cari siswa yang paling terakhir dimasukkan ke kelas ini
+        $latestSiswa = \App\Models\Siswa::where('kelas_id', $kelas_id)->latest('updated_at')->first();
+
+        if (!$latestSiswa) {
+            return back()->with('error', 'Tidak ada riwayat mapping yang bisa di-undo.');
+        }
+
+        // Ambil waktu persis kapan batch/kelompok tersebut dimasukkan
+        $waktuTerakhir = $latestSiswa->updated_at;
+
+        // Kosongkan kembali kelas_id untuk siswa yang dimasukkan pada detik tersebut
+        $dihapus = \App\Models\Siswa::where('kelas_id', $kelas_id)
+            ->where('updated_at', $waktuTerakhir)
+            ->update(['kelas_id' => null]);
+
+        return back()->with('success', "Undo Berhasil! $dihapus siswa batal dimasukkan dan kembali ke daftar tunggu.");
     }
 
     // Proses Keluarkan Siswa dari Kelas

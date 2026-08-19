@@ -80,6 +80,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/kelas/{id}/mapping', [KelasController::class, 'mapping']);
     Route::post('/kelas/{id}/mapping', [KelasController::class, 'storeMapping']);
     Route::post('/kelas/{id}/mapping/remove/{siswa_id}', [KelasController::class, 'removeMapping']);
+    // Rute Undo Mapping Data Kelas
+    Route::post('/kelas/{kelas_id}/mapping/undo', [KelasController::class, 'undoMapping']);
 
     // --- RUTE SISWA ---
     Route::get('/siswa', [SiswaController::class, 'index']);
@@ -125,6 +127,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/pkl/{id}', [PklController::class, 'destroyPkl']);
     Route::post('/pkl/{perusahaan_id}/tarik-kelas', [PklController::class, 'tarikKelas']);
     Route::delete('/pkl/{perusahaan_id}/kelas/{kelas_id}', [PklController::class, 'hapusKelasMapping']);
+    // Rute Hapus Massal Mapping PKL
+    Route::delete('/pkl/{perusahaan_id}/kelas/{kelas_id}/hapus-massal', [PklController::class, 'destroyMassal']);
 
     // --- ROUTE PENGATURAN SISTEM ---
     Route::get('/pengaturan', [SettingController::class, 'index']);
