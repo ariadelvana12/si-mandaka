@@ -124,6 +124,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/pkl/{id}', [PklController::class, 'updatePkl']);
     Route::delete('/pkl/{id}', [PklController::class, 'destroyPkl']);
     Route::post('/pkl/{perusahaan_id}/tarik-kelas', [PklController::class, 'tarikKelas']);
+    Route::delete('/pkl/{perusahaan_id}/kelas/{kelas_id}', [PklController::class, 'hapusKelasMapping']);
 
     // --- ROUTE PENGATURAN SISTEM ---
     Route::get('/pengaturan', [SettingController::class, 'index']);

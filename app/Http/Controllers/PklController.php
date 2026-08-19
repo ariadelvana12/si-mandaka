@@ -7,6 +7,7 @@ use App\Models\Perusahaan;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use Illuminate\Http\Request;
+use App\Models\TahunAjaran;
 
 class PklController extends Controller
 {
@@ -33,6 +34,7 @@ class PklController extends Controller
     }
 
     // 3. Tampil Daftar Kelas di Perusahaan Tertentu
+   // 3. Tampil Daftar Kelas di Perusahaan Tertentu
     public function showKelas($perusahaan_id)
     {
         $perusahaan = Perusahaan::findOrFail($perusahaan_id);
@@ -44,7 +46,15 @@ class PklController extends Controller
                        ->unique();
         
         $kelasMapped = Kelas::whereIn('id', $kelasIds)->get();
-        $semuaKelas = Kelas::all(); // Untuk form nambah siswa dari kelas baru
+        
+        // 🌟 PERBAIKAN: Hanya panggil kelas dari Tahun Ajaran yang AKTIF
+        $ta_aktif = TahunAjaran::where('is_active', true)->first();
+        
+        if ($ta_aktif) {
+            $semuaKelas = Kelas::where('tahun_ajaran_id', $ta_aktif->id)->orderBy('nama_kelas', 'asc')->get();
+        } else {
+            $semuaKelas = collect(); // Kosongkan jika tidak ada TA aktif
+        }
 
         return view('pkl.kelas', compact('perusahaan', 'kelasMapped', 'semuaKelas'));
     }
@@ -131,5 +141,18 @@ class PklController extends Controller
         // Arahkan langsung ke halaman siswa di perusahaan tersebut
         return redirect("/pkl/{$perusahaan_id}/kelas/{$kelas->id}")
                ->with('success', "Sinkronisasi berhasil! $berhasil siswa dari kelas {$kelas->nama_kelas} otomatis masuk ke perusahaan ini.");
+    }
+    // 9. Hapus Massal Mapping Kelas dari Perusahaan
+    public function hapusKelasMapping($perusahaan_id, $kelas_id)
+    {
+        // Cari semua ID siswa yang duduk di kelas tersebut
+        $siswaIds = Siswa::where('kelas_id', $kelas_id)->pluck('id');
+        
+        // Hapus mapping PKL mereka HANYA di perusahaan ini
+        Pkl::where('perusahaan_id', $perusahaan_id)
+           ->whereIn('siswa_id', $siswaIds)
+           ->delete();
+           
+        return back()->with('success', 'Mapping seluruh siswa dari kelas tersebut berhasil dihapus dari perusahaan ini!');
     }
 }

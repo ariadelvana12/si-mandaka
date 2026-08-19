@@ -22,16 +22,57 @@
     <!-- Grid Kelas -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @forelse($kelasMapped as $kls)
-            <div class="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition hover:border-indigo-200 group">
+            <div class="relative bg-white border border-gray-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition hover:border-indigo-200 group">
+                
+                <!-- 🌟 INI TOMBOL EDIT & DELETE DI POJOK KANAN ATAS 🌟 -->
+                <div class="absolute top-4 right-4 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <!-- Tombol Edit (Akses Cepat ke Daftar Siswa) -->
+                    <a href="/pkl/{{ $perusahaan->id }}/kelas/{{ $kls->id }}" class="p-1.5 text-amber-500 bg-amber-50 hover:bg-amber-100 rounded-lg transition" title="Edit Data Siswa">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    </a>
+                    <!-- Tombol Delete (Hapus Massal) -->
+                    <button type="button" onclick="openModal('modal-hapus-kelas-{{ $kls->id }}')" class="p-1.5 text-red-500 bg-red-50 hover:bg-red-100 rounded-lg transition" title="Hapus Kelas dari Perusahaan">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>
+
                 <h3 class="text-lg font-extrabold text-gray-900 mb-4 flex items-center gap-3">
                     <div class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center font-bold border border-indigo-100">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
                     </div>
                     {{ $kls->nama_kelas }}
                 </h3>
-                <a href="/pkl/{{ $perusahaan->id }}/kelas/{{ $kls->id }}" class="block w-full text-center py-2.5 bg-gray-50 hover:bg-indigo-600 hover:text-white text-gray-700 font-bold rounded-xl transition border border-gray-200 hover:border-transparent text-sm">
+                <a href="/pkl/{{ $perusahaan->id }}/kelas/{{ $kls->id }}" class="block w-full text-center py-2.5 bg-gray-50 hover:bg-indigo-600 hover:text-white text-gray-700 font-bold rounded-xl transition border border-gray-200 hover:border-transparent text-[13px]">
                     Buka Daftar Siswa
                 </a>
+
+                <!-- ==================== MODAL HAPUS KELAS MAPPING ==================== -->
+                <div id="modal-hapus-kelas-{{ $kls->id }}" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300">
+                    <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onclick="closeModal('modal-hapus-kelas-{{ $kls->id }}')"></div>
+                    <div class="flex items-center justify-center min-h-screen px-4 py-10 text-center sm:p-0">
+                        <div class="relative bg-white rounded-2xl text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:max-w-md w-full scale-95 scale-transition">
+                            <form action="/pkl/{{ $perusahaan->id }}/kelas/{{ $kls->id }}" method="POST">
+                                @csrf
+                                @method('DELETE')
+                                <div class="bg-white px-4 pt-5 pb-4 sm:p-6">
+                                    <div class="sm:flex sm:items-start flex-col sm:flex-row items-center text-center sm:text-left">
+                                        <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10 mb-4 sm:mb-0">
+                                            <svg class="h-6 w-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                        </div>
+                                        <div class="sm:ml-4">
+                                            <h3 class="text-lg font-bold text-gray-900">Hapus Mapping Kelas?</h3>
+                                            <p class="text-[13px] text-gray-500 mt-2">Yakin ingin menghapus seluruh siswa kelas <strong class="text-gray-800">{{ $kls->nama_kelas }}</strong> dari perusahaan ini? (Siswa akan dikembalikan ke status belum magang).</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="bg-gray-50 px-4 py-4 sm:px-6 flex flex-col sm:flex-row-reverse gap-2 border-t border-gray-100">
+                                    <button type="submit" class="w-full inline-flex justify-center rounded-xl px-5 py-2.5 bg-red-600 text-white font-bold hover:bg-red-700 transition sm:w-auto text-sm">Ya, Hapus Semua</button>
+                                    <button type="button" onclick="closeModal('modal-hapus-kelas-{{ $kls->id }}')" class="w-full inline-flex justify-center rounded-xl border border-gray-300 px-5 py-2.5 bg-white text-gray-700 font-bold hover:bg-gray-50 transition sm:w-auto text-sm">Batal</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             </div>
         @empty
             <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-gray-200 shadow-sm">
