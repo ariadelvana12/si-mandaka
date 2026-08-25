@@ -56,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/users/{id}', [UserController::class, 'update']);
     Route::delete('/users/{id}', [UserController::class, 'destroy']);
     Route::post('/users/generate', [UserController::class, 'generateAccounts']);
+    Route::get('/users/cetak-kartu', [UserController::class, 'cetakKartu']);
 
     // --- RUTE TAHUN AJARAN ---
     Route::get('/tahun-ajaran', [TahunAjaranController::class, 'index']);
@@ -149,6 +150,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/pengaturan/changelog/{id}', [SettingController::class, 'destroyChangelog']);
     Route::post('/pengaturan/popup/off', [SettingController::class, 'nonaktifkanPopup']);
 
+        
     // ==========================================
     // 3. RUTE MENU DALAM PENGEMBANGAN (COMING SOON)
     // ==========================================

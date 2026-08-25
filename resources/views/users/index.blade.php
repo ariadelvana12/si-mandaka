@@ -10,25 +10,31 @@
     </div>
     
     <!-- KUMPULAN TOMBOL AKSI -->
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
         <!-- 1. Tombol Generate Massal -->
-        <form action="/users/generate" method="POST" onsubmit="return confirm('Fitur ini akan menarik data dari Data Guru & Siswa, lalu membuatkan akun dengan password default 12345678. Lanjutkan?');">
+        <form action="/users/generate" method="POST" onsubmit="return confirm('Fitur ini akan menarik data dari Data Guru & Siswa, lalu membuatkan akun dengan password default 12345678. Lanjutkan?');" class="w-full sm:w-auto">
             @csrf
-            <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
+            <button type="submit" class="w-full sm:w-auto justify-center bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                 Generate Akun Massal
             </button>
         </form>
 
+        <!-- 🌟 TOMBOL BARU: CETAK KARTU TERPILIH -->
+        <button type="button" onclick="cetakTerpilih()" class="w-full sm:w-auto justify-center flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-sm transition text-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+            Cetak Terpilih
+        </button>
+
         <!-- 2. Tombol Tambah Manual -->
-        <button onclick="openModal('modal-tambah')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
+        <button onclick="openModal('modal-tambah')" class="w-full sm:w-auto justify-center bg-gray-900 hover:bg-gray-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
             Tambah Manual
         </button>
     </div>
 </div>
 
-<!-- 🌟 BARU: Toolbar Search & Filter -->
+<!-- 🌟 TOOLBAR: Search & Filter -->
 <div class="bg-white border border-gray-200 rounded-2xl shadow-sm mb-6 p-4">
     <form action="/users" method="GET" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="sm:col-span-2 relative">
@@ -50,10 +56,14 @@
 <!-- TABEL PENGGUNA -->
 <div class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
     <div class="overflow-x-auto custom-scrollbar">
-        <table class="w-full text-left border-collapse">
+        <table class="w-full text-left border-collapse whitespace-nowrap">
             <thead>
                 <tr class="bg-gray-50 border-b border-gray-100 text-[11px] uppercase tracking-wider text-gray-500 font-extrabold">
-                    <th class="py-4 px-6 text-center w-12">No</th>
+                    <!-- 🌟 BARU: CHECKBOX PILIH SEMUA -->
+                    <th class="py-4 px-6 w-12 text-center">
+                        <input type="checkbox" id="checkAllUsers" onchange="toggleAllUsers(this)" class="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer" title="Pilih Semua">
+                    </th>
+                    <th class="py-4 px-2 text-center w-12">No</th>
                     <th class="py-4 px-6">Identitas Pengguna</th>
                     <th class="py-4 px-6 w-1/3">Peran / Akses</th>
                     <th class="py-4 px-6 text-center w-28">Aksi</th>
@@ -62,8 +72,21 @@
             <tbody class="divide-y divide-gray-100 text-sm">
                 @forelse ($users as $index => $user)
                 <tr class="hover:bg-gray-50/50 transition">
-                    <!-- 🌟 PERBAIKAN: Nomor urut menyesuaikan halaman pagination -->
-                    <td class="py-4 px-6 text-center font-semibold text-gray-600">{{ ($users->firstItem() ?? 1) + $index }}</td>
+                    
+                    <!-- 🌟 BARU: CHECKBOX PER BARIS -->
+                    <td class="py-4 px-6 text-center">
+                        @php
+                            $roleArray = is_array($user->role) ? $user->role : (is_string($user->role) ? json_decode($user->role, true) : []);
+                        @endphp
+                        
+                        @if(!in_array('Admin', $roleArray ?? []))
+                            <input type="checkbox" value="{{ $user->id }}" class="user-checkbox w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        @else
+                            <span class="text-[10px] text-gray-300 font-bold" title="Akun Admin tidak bisa dicetak">-</span>
+                        @endif
+                    </td>
+
+                    <td class="py-4 px-2 text-center font-semibold text-gray-600">{{ ($users->firstItem() ?? 1) + $index }}</td>
                     <td class="py-4 px-6">
                         <div class="font-bold text-gray-900">{{ $user->name }}</div>
                         <div class="text-xs text-gray-500 mt-0.5">{{ $user->email }}</div>
@@ -113,17 +136,15 @@
                     </td>
                 </tr>
 
-                <!-- MODAL EDIT PENGGUNA -->
+                <!-- MODAL EDIT PENGGUNA (TETAP SAMA SEPERTI KODEMU) -->
                 <div id="modal-edit-{{ $user->id }}" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300">
                     <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onclick="closeModal('modal-edit-{{ $user->id }}')"></div>
                     <div class="flex items-center justify-center min-h-screen px-4 py-6 text-center">
                         <div class="relative bg-white rounded-2xl text-left shadow-2xl w-full max-w-lg transform transition-all scale-95 scale-transition">
-                            
                             <div class="bg-white px-6 py-4 border-b border-gray-100 flex justify-between items-center rounded-t-2xl">
                                 <h3 class="text-lg font-bold text-gray-900">Edit Data Pengguna</h3>
                                 <button type="button" onclick="closeModal('modal-edit-{{ $user->id }}')" class="text-gray-400 hover:text-gray-900"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
                             </div>
-
                             <form action="/users/{{ $user->id }}" method="POST">
                                 @csrf
                                 @method('PUT')
@@ -132,18 +153,14 @@
                                         <div><label class="block text-[13px] font-bold text-gray-700 mb-1">Nama Lengkap</label><input type="text" name="name" value="{{ $user->name }}" class="w-full padding-modern border rounded-lg p-2 text-sm" required></div>
                                         <div><label class="block text-[13px] font-bold text-gray-700 mb-1">Email</label><input type="email" name="email" value="{{ $user->email }}" class="w-full border rounded-lg p-2 text-sm" required></div>
                                     </div>
-
                                     <div>
                                         <label class="block text-[13px] font-bold text-gray-700 mb-1">Password Baru <span class="font-normal text-gray-400">(Opsional)</span></label>
                                         <input type="password" name="password" placeholder="Kosongkan jika tidak ingin mengubah sandi" class="w-full border rounded-lg p-2 text-sm">
                                     </div>
-
                                     <div class="pt-2">
                                         <label class="block text-[13px] font-bold text-gray-700 mb-2">Pilih Peran (Bisa Lebih dari Satu)</label>
                                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                                            @php
-                                                $availableRoles = ['Admin', 'Guru', 'Kesiswaan', 'Sekretaris', 'Bendahara', 'Siswa'];
-                                            @endphp
+                                            @php $availableRoles = ['Admin', 'Guru', 'Kesiswaan', 'Sekretaris', 'Bendahara', 'Siswa']; @endphp
                                             @foreach($availableRoles as $prn)
                                                 <label class="flex items-center gap-2 p-2.5 border border-gray-200 rounded-xl cursor-pointer hover:bg-indigo-50 transition group {{ in_array($prn, $userRoles) ? 'bg-indigo-50/50 border-indigo-200' : '' }}">
                                                     <input type="checkbox" name="roles[]" value="{{ $prn }}" class="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500" {{ in_array($prn, $userRoles) ? 'checked' : '' }}>
@@ -163,16 +180,16 @@
                 </div>
                 @empty
                 <tr>
-                    <td colspan="4" class="py-8 text-center text-gray-500">Belum ada data pengguna.</td>
+                    <td colspan="5" class="py-8 text-center text-gray-500 font-bold">Belum ada data pengguna.</td>
                 </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
 
-    <!-- 🌟 BARU: Link Pagination ditaruh di dalam kotak tabel paling bawah -->
+    <!-- LINK PAGINATION -->
     @if($users->hasPages())
-    <div class="p-4 border-t border-gray-100 bg-gray-50">
+    <div class="p-4 border-t border-gray-100 bg-gray-50/50">
         {{ $users->links() }}
     </div>
     @endif
@@ -180,6 +197,7 @@
 
 <!-- MODAL TAMBAH PENGGUNA -->
 <div id="modal-tambah" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300">
+    <!-- Konten Modal Tambah (Tidak ada perubahan, sama seperti aslimu) -->
     <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onclick="closeModal('modal-tambah')"></div>
     <div class="flex items-center justify-center min-h-screen px-4 py-6 text-center">
         <div class="relative bg-white rounded-2xl text-left shadow-2xl w-full max-w-lg transform transition-all scale-95 scale-transition">
@@ -226,6 +244,32 @@
         const modal = document.getElementById(id);
         modal.classList.add('opacity-0');
         setTimeout(() => modal.classList.add('hidden'), 300);
+    }
+
+    // 🌟 SCRIPT UNTUK CHECKBOX CETAK KARTU
+    function toggleAllUsers(source) {
+        let checkboxes = document.querySelectorAll('.user-checkbox');
+        for(let i = 0; i < checkboxes.length; i++) {
+            checkboxes[i].checked = source.checked;
+        }
+    }
+
+    function cetakTerpilih() {
+        let selected = [];
+        let checkboxes = document.querySelectorAll('.user-checkbox:checked');
+        
+        checkboxes.forEach((cb) => {
+            selected.push(cb.value);
+        });
+
+        if(selected.length === 0) {
+            alert('Pilih minimal satu akun pengguna untuk dicetak!');
+            return;
+        }
+
+        // Buka halaman cetak dengan parameter ID
+        let url = '/users/cetak-kartu?ids=' + selected.join(',');
+        window.open(url, '_blank');
     }
 </script>
 @endsection

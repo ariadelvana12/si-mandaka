@@ -92,13 +92,13 @@
                     <svg id="icon-agit-siswa" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                 </button>
                 <div id="submenu-agit-siswa" class="hidden flex-col pl-11 pr-3 py-1 space-y-1">
-                    <a href="/coming-soon" class="flex items-center gap-2 py-2 transition font-medium text-gray-500 hover:text-gray-900">
+                    <a href="/agit/kip" class="flex items-center gap-2 py-2 transition font-medium text-gray-500 hover:text-gray-900">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg> KIP
                     </a>
-                    <a href="/coming-soon" class="flex items-center gap-2 py-2 transition font-medium text-gray-500 hover:text-gray-900">
+                    <a href="/agit/snbp" class="flex items-center gap-2 py-2 transition font-medium text-gray-500 hover:text-gray-900">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"></path></svg> SNBP
                     </a>
-                    <a href="/coming-soon" class="flex items-center gap-2 py-2 transition font-medium text-gray-500 hover:text-gray-900">
+                    <a href="/agit/snbt" class="flex items-center gap-2 py-2 transition font-medium text-gray-500 hover:text-gray-900">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg> SNBT
                     </a>
                 </div>

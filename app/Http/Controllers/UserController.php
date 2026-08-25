@@ -163,4 +163,23 @@ class UserController extends Controller
             return back()->with('error', 'Semua data Siswa & Guru sudah memiliki akun, atau data master masih kosong.');
         }
     }
+    // 🌟 FUNGSI UNTUK MENCETAK KARTU AKUN MASSAL / TERPILIH
+    public function cetakKartu(Request $request)
+    {
+        $query = \App\Models\User::where('role', 'not like', '%Admin%');
+
+        // 1. Jika ada ID spesifik yang diceklis dari tabel
+        if ($request->has('ids') && !empty($request->ids)) {
+            $idArray = explode(',', $request->ids);
+            $query->whereIn('id', $idArray);
+        } 
+        // 2. Jika tidak ada yang diceklis, cek apakah ada filter role
+        elseif ($request->has('role') && $request->role != '') {
+            $query->where('role', 'like', '%' . $request->role . '%');
+        }
+
+        $users = $query->orderBy('name', 'asc')->get();
+
+        return view('users.cetak-kartu', compact('users'));
+    }
 }
