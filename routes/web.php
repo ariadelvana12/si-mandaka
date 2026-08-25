@@ -130,6 +130,13 @@ Route::middleware('auth')->group(function () {
     // Rute Hapus Massal Mapping PKL
     Route::delete('/pkl/{perusahaan_id}/kelas/{kelas_id}/hapus-massal', [PklController::class, 'destroyMassal']);
 
+    // Rute Data US-1
+    Route::get('/us-1', [\App\Http\Controllers\Us1Controller::class, 'index']);
+    Route::put('/us-1/{id}', [\App\Http\Controllers\Us1Controller::class, 'update']);
+// 🌟 RUTE BARU UNTUK EXPORT
+    Route::get('/us-1/export/excel', [\App\Http\Controllers\Us1Controller::class, 'exportExcel']);
+    Route::get('/us-1/export/pdf', [\App\Http\Controllers\Us1Controller::class, 'exportPdf']);
+
     // --- ROUTE PENGATURAN SISTEM ---
     Route::get('/pengaturan', [SettingController::class, 'index']);
     Route::post('/pengaturan/simpan-profil', [SettingController::class, 'simpanProfil']);
@@ -137,12 +144,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/pengaturan/restore', [SettingController::class, 'restore']);
     Route::post('/pengaturan/reset', [SettingController::class, 'reset']);
     Route::post('/pengaturan/update-patch', [SettingController::class, 'updatePatch']);
+    Route::post('/pengaturan/ubah-password', [SettingController::class, 'ubahPassword']);
+    Route::post('/pengaturan/changelog', [SettingController::class, 'storeChangelog']);
+    Route::delete('/pengaturan/changelog/{id}', [SettingController::class, 'destroyChangelog']);
+    Route::post('/pengaturan/popup/off', [SettingController::class, 'nonaktifkanPopup']);
 
     // ==========================================
     // 3. RUTE MENU DALAM PENGEMBANGAN (COMING SOON)
     // ==========================================
     $comingSoonRoutes = [
-        '/us-1', 
         '/lms/portofolio', 
         '/agit/kip', 
         '/agit/snbp', 

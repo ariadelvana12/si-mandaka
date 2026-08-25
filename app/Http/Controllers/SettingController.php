@@ -6,48 +6,85 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Response;
 use ZipArchive;
 
 class SettingController extends Controller
 {
-    // 1. Tampilkan Halaman Pengaturan
+    // ==============================================
+    // 1. TAMPILAN HALAMAN PENGATURAN
+    // ==============================================
     public function index()
     {
         // Ambil data nama aplikasi dari file .env (Default: Si-Mandaka)
         $appData = [
             'nama_aplikasi' => env('APP_NAME', 'Si-Mandaka'),
-            'versi' => 'v1.0.0 (Stable)',
+            'versi' => 'v1.2.0 (Stable)',
             'tema' => session('tema', 'light') // Ambil tema dari session
         ];
 
         return view('pengaturan.index', compact('appData'));
     }
 
-    // 2. Simpan Profil & Tema
+    // ==============================================
+    // 2. FITUR AKUN (SIMPAN PROFIL & PASSWORD)
+    // ==============================================
     public function simpanProfil(Request $request)
     {
-        $request->validate(['nama_aplikasi' => 'required|string|max:50']);
-
-        // A. Ubah nama aplikasi di file .env
-        $path = base_path('.env');
-        if (file_exists($path)) {
-            $env = file_get_contents($path);
-            // Replace baris APP_NAME
-            $env = preg_replace('/^APP_NAME=.*$/m', 'APP_NAME="' . $request->nama_aplikasi . '"', $env);
-            file_put_contents($path, $env);
+        $user = \App\Models\User::find(auth()->id());
+        $user->name = $request->name;
+        
+        // Opsional: jika ingin memperbarui email/username
+        if($request->has('email')) {
+            $user->email = $request->email;
         }
+        
+        $user->save();
 
-        // B. Simpan pilihan tema di Session (agar tampilan tidak berubah-ubah)
-        session(['tema' => $request->tema]);
-
-        // Clear cache config agar perubahan .env terbaca
-        Artisan::call('config:clear');
-
-        return back()->with('success', 'Profil sistem dan tema berhasil diperbarui!');
+        return back()->with('success', 'Profil akun berhasil diperbarui!');
     }
 
-    // 3. Backup Database (Ekspor ke .sql)
+    public function ubahPassword(Request $request)
+    {
+        $request->validate([
+            'password_lama' => 'required',
+            'password_baru' => 'required|min:6|confirmed',
+        ]);
+
+        $user = \App\Models\User::find(auth()->id());
+
+        if (!Hash::check($request->password_lama, $user->password)) {
+            return back()->with('error', 'Gagal! Password lama yang Anda masukkan salah.');
+        }
+
+        $user->password = Hash::make($request->password_baru);
+        $user->save();
+
+        return back()->with('success', 'Password berhasil diubah. Silakan gunakan password baru untuk login selanjutnya.');
+    }
+
+    // ==============================================
+    // 3. FITUR POP-UP DASHBOARD (JSON STORAGE)
+    // ==============================================
+    public function updatePopup(Request $request)
+    {
+        $data = [
+            'is_active' => $request->has('is_active'),
+            'judul' => $request->judul,
+            'isi' => $request->isi,
+            'durasi' => (int)$request->durasi,
+        ];
+        
+        // Simpan ke file JSON agar tidak perlu bikin tabel database baru
+        File::put(storage_path('app/popup_dashboard.json'), json_encode($data));
+
+        return back()->with('success', 'Pop-up Pengumuman/Changelog berhasil disimpan dan ditayangkan!');
+    }
+
+    // ==============================================
+    // 4. FITUR DATABASE (BACKUP & RESET)
+    // ==============================================
     public function backup()
     {
         try {
@@ -75,8 +112,33 @@ class SettingController extends Controller
         }
     }
 
-    // 4. Restore Database (Impor dari .sql)
-    // 5. Update Patch (Versi Maksimal 🚀)
+    public function reset(Request $request)
+    {
+        try {
+            // Matikan pengecekan Foreign Key sementara agar tidak error saat dihapus
+            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+
+            // Kuras habis (Truncate) isi tabel-tabel transaksional
+            DB::table('kehadirans')->truncate();
+            DB::table('alumnis')->truncate();
+            DB::table('siswas')->truncate();
+            DB::table('kelas')->truncate();
+            
+            // JANGAN UN-COMMENT TRUNCATE USERS, Adminnya akan ikut terhapus!
+            // DB::table('users')->truncate(); 
+
+            // Nyalakan kembali pengecekan Foreign Key
+            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
+            return back()->with('success', 'Peringatan: Data sistem berhasil di-reset ke Pengaturan Pabrik (Data Kosong).');
+        } catch (\Exception $e) {
+            return back()->with('error', 'Gagal mereset sistem: ' . $e->getMessage());
+        }
+    }
+
+    // ==============================================
+    // 5. FITUR UPDATE PATCH SISTEM (ZIP EXTRACT)
+    // ==============================================
     public function updatePatch(Request $request)
     {
         $request->validate([
@@ -95,8 +157,7 @@ class SettingController extends Controller
                 $zip->close();
 
                 // 2. JALANKAN RUTINITAS "SAPU BERSIH" LARAVEL
-                // Update struktur database jika ada tabel baru
-                Artisan::call('migrate', ['--force' => true]); 
+                Artisan::call('migrate', ['--force' => true]); // Update struktur database
                 
                 // Hapus semua ingatan/cache lama agar file baru langsung terbaca
                 Artisan::call('optimize:clear'); 
@@ -112,27 +173,73 @@ class SettingController extends Controller
             return back()->with('error', 'Gagal update patch: ' . $e->getMessage());
         }
     }
-
-    // 6. Factory Reset (Kuras Data)
-    public function reset(Request $request)
+    // ==============================================
+    // 6. FITUR CHANGELOG & POP-UP (TERINTEGRASI)
+    // ==============================================
+    public function storeChangelog(Request $request)
     {
-        try {
-            // Matikan pengecekan Foreign Key sementara agar tidak error saat dihapus
-            DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        $request->validate([
+            'versi' => 'required',
+            'tanggal' => 'required',
+            'role' => 'required',
+            'fitur' => 'required'
+        ]);
 
-            // Kuras habis (Truncate) isi tabel-tabel transaksional (Ubah/tambah sesuai nama tabelmu)
-            DB::table('kehadirans')->truncate();
-            DB::table('alumnis')->truncate();
-            DB::table('siswas')->truncate();
-            DB::table('kelas')->truncate();
-            // DB::table('users')->truncate(); // JANGAN UN-COMMENT INI! Nanti adminnya ikut kehapus 😂
+        $file = storage_path('app/changelog.json');
+        $changelogs = file_exists($file) ? json_decode(file_get_contents($file), true) : [];
 
-            // Nyalakan kembali pengecekan Foreign Key
-            DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        // Pisahkan teks berdasarkan enter agar menjadi array checklist
+        $fiturArray = array_filter(array_map('trim', explode("\n", $request->fitur)));
 
-            return back()->with('success', 'Peringatan: Data sistem berhasil di-reset ke Pengaturan Pabrik (Data Kosong).');
-        } catch (\Exception $e) {
-            return back()->with('error', 'Gagal mereset sistem: ' . $e->getMessage());
+        $newLog = [
+            'id' => uniqid(),
+            'versi' => $request->versi,
+            'tanggal' => $request->tanggal,
+            'role' => $request->role,
+            'fitur' => array_values($fiturArray)
+        ];
+
+        // Masukkan data baru ke paling atas
+        array_unshift($changelogs, $newLog);
+        File::put($file, json_encode($changelogs));
+
+        // 🌟 JIKA CHECKBOX POP-UP DICENTANG
+        if ($request->has('is_popup')) {
+            $isiPopup = "Terdapat pembaruan sistem baru (" . $request->tanggal . ").\n\nFitur Baru:\n- " . implode("\n- ", $fiturArray);
+            
+            $popupData = [
+                'is_active' => true,
+                'judul' => 'Update ' . $request->versi,
+                'isi' => $isiPopup,
+                'durasi' => (int)$request->durasi ?? 5,
+            ];
+            File::put(storage_path('app/popup_dashboard.json'), json_encode($popupData));
         }
+
+        return back()->with('success', 'Catatan pembaruan berhasil dipublikasikan!');
+    }
+
+    public function destroyChangelog($id)
+    {
+        $file = storage_path('app/changelog.json');
+        if(file_exists($file)) {
+            $changelogs = json_decode(file_get_contents($file), true);
+            $changelogs = array_filter($changelogs, function($log) use ($id) {
+                return $log['id'] !== $id;
+            });
+            File::put($file, json_encode(array_values($changelogs)));
+        }
+        return back()->with('success', 'Riwayat pembaruan berhasil dihapus.');
+    }
+
+    public function nonaktifkanPopup()
+    {
+        $file = storage_path('app/popup_dashboard.json');
+        if (file_exists($file)) {
+            $data = json_decode(file_get_contents($file), true);
+            $data['is_active'] = false;
+            File::put($file, json_encode($data));
+        }
+        return back()->with('success', 'Pop-up pengumuman di Dashboard telah dimatikan.');
     }
 }

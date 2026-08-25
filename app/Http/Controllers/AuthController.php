@@ -25,7 +25,10 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            // Redirect ke halaman utama / users
+            // 🌟 UPDATE WAKTU LOGIN (Pancing fitur Riwayat Akses Dashboard)
+            Auth::user()->touch();
+
+            // Redirect ke halaman utama / dashboard
             return redirect()->intended('/dashboard')->with('success', 'Selamat datang kembali!');
         }
 
