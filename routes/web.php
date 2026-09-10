@@ -12,6 +12,7 @@ use App\Http\Controllers\KehadiranController;
 use App\Http\Controllers\AlumniController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\PklController;
+use App\Http\Controllers\EraporController; // <-- Pastikan ini sudah ada
 
 // ==========================================
 // 0. RUTE PUBLIK (Bisa diakses siapa saja dari luar)
@@ -37,6 +38,10 @@ Route::middleware('guest')->group(function () {
     Route::get('/register', function () {
         return view('register');
     });
+
+    // 🌟 JALUR KHUSUS E-RAPOR (LOGIN)
+    Route::get('/e-rapor/login', [EraporController::class, 'showLogin'])->name('erapor.login');
+    Route::post('/e-rapor/login', [EraporController::class, 'prosesLogin']);
 });
 
 // ==========================================
@@ -47,9 +52,38 @@ Route::middleware('auth')->group(function () {
     // Rute Logout
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    // Rute Halaman Utama Dashboard
+    // Rute Halaman Utama Dashboard Si-Mandaka
     Route::get('/dashboard', function () { return view('dashboard'); });
 
+    // 🌟 DASHBOARD KHUSUS E-RAPOR
+    Route::get('/e-rapor/dashboard', [EraporController::class, 'dashboard'])->name('erapor.dashboard');
+    Route::post('/e-rapor/logout', [EraporController::class, 'logout'])->name('erapor.logout');
+    Route::get('/e-rapor/pengguna', [EraporController::class, 'dataPengguna'])->name('erapor.pengguna');
+    Route::get('/e-rapor/tahun-ajaran', [EraporController::class, 'dataTahunAjaran'])->name('erapor.tahun_ajaran');
+    Route::get('/e-rapor/mata-pelajaran', [EraporController::class, 'dataMataPelajaran'])->name('erapor.mata_pelajaran');
+    Route::get('/e-rapor/ekstrakurikuler', [EraporController::class, 'dataEkstrakurikuler'])->name('erapor.ekstrakurikuler');
+    Route::post('/e-rapor/ekstrakurikuler', [EraporController::class, 'storeEkstrakurikuler'])->name('erapor.ekstrakurikuler.store');
+    Route::get('/e-rapor/kehadiran', [EraporController::class, 'dataKehadiran'])->name('erapor.kehadiran');
+    Route::get('/e-rapor/kehadiran/pdf/{kelas_id}', [EraporController::class, 'exportPdfKehadiran'])->name('erapor.kehadiran.pdf');
+
+    
+    // Rute Edit, Delete, dan Mapping
+    Route::put('/e-rapor/ekstrakurikuler/{id}', [EraporController::class, 'updateEkstrakurikuler'])->name('erapor.ekstrakurikuler.update');
+    Route::delete('/e-rapor/ekstrakurikuler/{id}', [EraporController::class, 'destroyEkstrakurikuler'])->name('erapor.ekstrakurikuler.destroy');
+    Route::get('/e-rapor/ekstrakurikuler/{id}/mapping', [EraporController::class, 'mappingEkstrakurikuler'])->name('erapor.ekstrakurikuler.mapping');
+    Route::post('/e-rapor/ekstrakurikuler/{id}/mapping', [EraporController::class, 'storeMappingEkstrakurikuler'])->name('erapor.ekstrakurikuler.mapping.store');
+    Route::get('/e-rapor/kelas', [EraporController::class, 'dataKelas'])->name('erapor.kelas');
+    Route::get('/e-rapor/guru', [EraporController::class, 'dataGuru'])->name('erapor.guru');
+    Route::get('/e-rapor/siswa', [EraporController::class, 'dataSiswa'])->name('erapor.siswa');
+
+
+    // 🌟 RUTE DIMENSI PROFIL (P5)
+    Route::get('/e-rapor/dimensi', [EraporController::class, 'dataDimensi'])->name('erapor.dimensi');
+    Route::post('/e-rapor/dimensi', [EraporController::class, 'storeDimensi'])->name('erapor.dimensi.store');
+    Route::put('/e-rapor/dimensi/{id}', [EraporController::class, 'updateDimensi'])->name('erapor.dimensi.update');
+    Route::delete('/e-rapor/dimensi/{id}', [EraporController::class, 'destroyDimensi'])->name('erapor.dimensi.destroy');
+
+    
     // --- ROUTE DATA PENGGUNA ---
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);
@@ -117,7 +151,6 @@ Route::middleware('auth')->group(function () {
     // Tambahkan di dalam grup middleware auth
     Route::post('/alumni/batal-tarik', [AlumniController::class, 'batalTarikData']);
 
-
     // --- RUTE PKL ---
     Route::get('/pkl', [PklController::class, 'index']);
     Route::post('/pkl/perusahaan', [PklController::class, 'storePerusahaan']);
@@ -134,7 +167,7 @@ Route::middleware('auth')->group(function () {
     // Rute Data US-1
     Route::get('/us-1', [\App\Http\Controllers\Us1Controller::class, 'index']);
     Route::put('/us-1/{id}', [\App\Http\Controllers\Us1Controller::class, 'update']);
-// 🌟 RUTE BARU UNTUK EXPORT
+    // 🌟 RUTE BARU UNTUK EXPORT
     Route::get('/us-1/export/excel', [\App\Http\Controllers\Us1Controller::class, 'exportExcel']);
     Route::get('/us-1/export/pdf', [\App\Http\Controllers\Us1Controller::class, 'exportPdf']);
 

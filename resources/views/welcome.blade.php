@@ -32,7 +32,7 @@
         body { font-family: 'Inter', sans-serif; }
     </style>
 </head>
-<body class="bg-gray-50 text-gray-900 antialiased selection:bg-maarif-600 selection:text-white">
+<body class="bg-gray-50 text-gray-900 antialiased selection:bg-maarif-600 selection:text-white relative">
 
     <!-- Navbar Minimalis dengan Logika Pintar -->
     <nav class="w-full py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto flex justify-between items-center">
@@ -113,16 +113,19 @@
                 </div>
             </div>
 
-            <!-- Card 3: Nilai (Kotak) -->
-            <div class="bg-gray-100 rounded-[2rem] p-8 flex flex-col justify-between">
-                <div class="bg-white w-10 h-10 rounded-full flex items-center justify-center shadow-sm mb-6">
-                    <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+            <!-- 🌟 Card 3: Nilai (Kotak) - TANPA TRANSISI, LANGSUNG KE LOGIN -->
+            <a href="/e-rapor/login" class="bg-gray-100 rounded-[2rem] p-8 flex flex-col justify-between group hover:bg-emerald-50 hover:shadow-xl transition-all duration-300 cursor-pointer border border-transparent hover:border-emerald-200 relative overflow-hidden">
+                <!-- Efek cahaya saat di-hover -->
+                <div class="absolute -top-10 -right-10 w-32 h-32 bg-emerald-400 rounded-full blur-3xl opacity-0 group-hover:opacity-20 transition duration-500"></div>
+                
+                <div class="bg-white w-10 h-10 rounded-full flex items-center justify-center shadow-sm mb-6 group-hover:scale-110 group-hover:bg-emerald-600 transition-transform duration-300 relative z-10">
+                    <svg class="w-5 h-5 text-gray-700 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
                 </div>
-                <div>
-                    <h3 class="text-lg font-bold text-gray-900 mb-1">E-Rapor</h3>
-                    <p class="text-gray-500 font-medium text-sm">Input nilai dari guru mapel langsung terkapitulasi.</p>
+                <div class="relative z-10">
+                    <h3 class="text-lg font-bold text-gray-900 mb-1 group-hover:text-emerald-700 transition-colors">E-Rapor</h3>
+                    <p class="text-gray-500 font-medium text-sm group-hover:text-gray-700 transition-colors">Input nilai dari guru mapel langsung terkapitulasi.</p>
                 </div>
-            </div>
+            </a>
 
             <!-- Card 4: Keuangan/SPP (Kotak) -->
             <div class="bg-gray-900 text-white rounded-[2rem] p-8 flex flex-col justify-between">
