@@ -35,4 +35,11 @@ class Kelas extends Model
     {
         return $this->hasMany(Siswa::class);
     }
+    // Relasi Many-to-Many ke Mata Pelajaran
+    public function mataPelajarans()
+    {
+        return $this->belongsToMany(\App\Models\MataPelajaran::class, 'kelas_mata_pelajaran', 'kelas_id', 'mata_pelajaran_id')
+                    ->withPivot('guru_id') // Membawa ID Guru dari pivot
+                    ->withTimestamps();
+    }
 }

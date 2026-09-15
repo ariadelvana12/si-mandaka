@@ -67,23 +67,23 @@
                 <svg class="w-5 h-5 {{ request()->is('e-rapor/dimensi') ? '' : 'text-gray-400 group-hover:text-gray-900' }} transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"></path></svg>
                 <span class="text-sm">Dimensi Profil</span>
             </a>
-            <a href="#" class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl mb-1 transition-colors font-medium group">
-                <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+            <a href="/e-rapor/kegiatan" class="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-colors {{ request()->is('e-rapor/kegiatan') ? 'bg-maarif-50 text-maarif-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium group' }}">
+                <svg class="w-5 h-5 {{ request()->is('e-rapor/kegiatan') ? '' : 'text-gray-400 group-hover:text-gray-900' }} transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
                 <span class="text-sm">Data Kegiatan</span>
             </a>
-            <a href="#" class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl mb-1 transition-colors font-medium group">
+            <a href="/e-rapor/kelompok" class="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-colors {{ request()->is('e-rapor/kelompok*') ? 'bg-maarif-50 text-maarif-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium group' }}">
                 <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                 <span class="text-sm">Kelompok Kokurikuler</span>
             </a>
 
             <!-- MENU RAPOR -->
             <p class="px-3 text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 mt-6">Menu Rapor</p>
-            <a href="#" class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl mb-1 transition-colors font-medium group">
-                <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            <a href="/e-rapor/leger" class="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-colors {{ request()->is('e-rapor/leger*') ? 'bg-maarif-50 text-maarif-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium group' }}">
+                <svg class="w-5 h-5 {{ request()->is('e-rapor/leger*') ? '' : 'text-gray-400 group-hover:text-gray-900' }} transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                 <span class="text-sm">Leger Nilai</span>
             </a>
-            <a href="#" class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl mb-1 transition-colors font-medium group">
-                <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4h10z"></path></svg>
+            <a href="/e-rapor/cetakrapor" class="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-colors {{ request()->is('e-rapor/cetakrapor*') ? 'bg-maarif-50 text-maarif-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium group' }}">
+                <svg class="w-5 h-5 {{ request()->is('e-rapor/cetakrapor*') ? '' : 'text-gray-400 group-hover:text-gray-900' }} transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4h10z"></path></svg>
                 <span class="text-sm">Cetak Rapor</span>
             </a>
 

@@ -1,0 +1,32 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up()
+    {
+        // 1. Hapus guru_id dari tabel mata_pelajarans
+        Schema::table('mata_pelajarans', function (Blueprint $table) {
+            $table->dropColumn('guru_id');
+        });
+
+        // 2. Tambahkan guru_id ke tabel pivot (kelas_mata_pelajaran)
+        Schema::table('kelas_mata_pelajaran', function (Blueprint $table) {
+            $table->unsignedBigInteger('guru_id')->nullable()->after('mata_pelajaran_id');
+        });
+    }
+
+    public function down()
+    {
+        Schema::table('mata_pelajarans', function (Blueprint $table) {
+            $table->unsignedBigInteger('guru_id')->nullable();
+        });
+
+        Schema::table('kelas_mata_pelajaran', function (Blueprint $table) {
+            $table->dropColumn('guru_id');
+        });
+    }
+};

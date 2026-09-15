@@ -601,4 +601,534 @@ class EraporController extends Controller
         \App\Models\Dimensi::findOrFail($id)->delete();
         return redirect()->back()->with('success', 'Dimensi Profil berhasil dihapus!');
     }
+    // ====================================================================
+    // 🌟 MODUL DATA KEGIATAN (KO-KURIKULER)
+    // ====================================================================
+
+    public function dataKegiatan(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = ($role == 'guru');
+
+        if ($role != 'admin') return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
+
+        $query = \App\Models\Kegiatan::query();
+        
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('tema', 'like', '%' . $search . '%')
+                  ->orWhere('nama_kegiatan', 'like', '%' . $search . '%')
+                  ->orWhere('deskripsi', 'like', '%' . $search . '%');
+            });
+        }
+
+        $kegiatan = $query->orderBy('created_at', 'desc')->paginate(10)->appends($request->all());
+        
+        return view('erapor.kegiatan', compact('role', 'is_walikelas', 'kegiatan'));
+    }
+
+    public function storeKegiatan(Request $request)
+    {
+        $request->validate([
+            'tema' => 'required|string|max:255',
+            'nama_kegiatan' => 'required|string|max:255',
+            'deskripsi' => 'required|string',
+        ]);
+
+        \App\Models\Kegiatan::create($request->only(['tema', 'nama_kegiatan', 'deskripsi']));
+        return redirect()->back()->with('success', 'Data Kegiatan berhasil ditambahkan!');
+    }
+
+    public function updateKegiatan(Request $request, $id)
+    {
+        $request->validate([
+            'tema' => 'required|string|max:255',
+            'nama_kegiatan' => 'required|string|max:255',
+            'deskripsi' => 'required|string',
+        ]);
+
+        \App\Models\Kegiatan::findOrFail($id)->update($request->only(['tema', 'nama_kegiatan', 'deskripsi']));
+        return redirect()->back()->with('success', 'Data Kegiatan berhasil diperbarui!');
+    }
+
+    public function destroyKegiatan($id)
+    {
+        \App\Models\Kegiatan::findOrFail($id)->delete();
+        return redirect()->back()->with('success', 'Data Kegiatan berhasil dihapus!');
+    }
+    // ====================================================================
+    // 🌟 MODUL KELOMPOK KOKURIKULER (P5)
+    // ====================================================================
+
+    public function dataKelompok(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = ($role == 'guru');
+
+        if ($role != 'admin') return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
+
+        $ta_aktif = \App\Models\TahunAjaran::where('is_active', true)->first();
+
+        $query = \App\Models\KelompokKegiatan::with(['kelas', 'koordinator']);
+        
+        // Filter Tahun Ajaran Aktif
+        if ($ta_aktif) {
+            $query->where('tahun_ajaran_id', $ta_aktif->id);
+        }
+
+        // Fitur Pencarian
+        if ($request->has('search') && $request->search != '') {
+            $query->where('nama_kelompok', 'like', '%' . $request->search . '%');
+        }
+
+        // Fitur Filter Kelas & Guru
+        if ($request->has('kelas_id') && $request->kelas_id != '') {
+            $query->where('kelas_id', $request->kelas_id);
+        }
+        if ($request->has('guru_id') && $request->guru_id != '') {
+            $query->where('guru_id', $request->guru_id);
+        }
+
+        $kelompok = $query->orderBy('created_at', 'desc')->paginate(10)->appends($request->all());
+        
+        // Data untuk Dropdown Modal Tambah & Filter
+        $listKelas = \App\Models\Kelas::orderBy('nama_kelas', 'asc')->get();
+        // Asumsi role guru ada di tabel users
+        $listGuru = \App\Models\User::where('role', 'like', '%guru%')->orderBy('name', 'asc')->get();
+
+        return view('erapor.kelompok', compact('role', 'is_walikelas', 'kelompok', 'listKelas', 'listGuru', 'ta_aktif'));
+    }
+
+    public function storeKelompok(Request $request)
+    {
+        $ta_aktif = \App\Models\TahunAjaran::where('is_active', true)->first();
+        
+        $request->validate([
+            'nama_kelompok' => 'required|string|max:255',
+            'kelas_id' => 'required',
+            'guru_id' => 'required',
+        ]);
+
+        \App\Models\KelompokKegiatan::create([
+            'nama_kelompok' => $request->nama_kelompok,
+            'kelas_id' => $request->kelas_id,
+            'guru_id' => $request->guru_id,
+            'tahun_ajaran_id' => $ta_aktif ? $ta_aktif->id : null,
+        ]);
+
+        return redirect()->back()->with('success', 'Kelompok Kegiatan berhasil dibuat!');
+    }
+
+    public function updateKelompok(Request $request, $id)
+    {
+        $request->validate([
+            'nama_kelompok' => 'required|string|max:255',
+            'kelas_id' => 'required',
+            'guru_id' => 'required',
+        ]);
+
+        \App\Models\KelompokKegiatan::findOrFail($id)->update([
+            'nama_kelompok' => $request->nama_kelompok,
+            'kelas_id' => $request->kelas_id,
+            'guru_id' => $request->guru_id,
+        ]);
+
+        return redirect()->back()->with('success', 'Kelompok Kegiatan berhasil diperbarui!');
+    }
+
+    public function destroyKelompok($id)
+    {
+        \App\Models\KelompokKegiatan::findOrFail($id)->delete();
+        return redirect()->back()->with('success', 'Kelompok Kegiatan berhasil dihapus!');
+    }
+    // ====================================================================
+    // 🌟 KELOLA ANGGOTA KELOMPOK P5
+    // ====================================================================
+    public function anggotaKelompok($id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = ($role == 'guru');
+
+        $kelompok = \App\Models\KelompokKegiatan::with(['kelas', 'koordinator', 'siswas'])->findOrFail($id);
+        
+        // Ambil ID siswa yang sudah masuk ke kelompok ini
+        $anggota_ids = $kelompok->siswas->pluck('id')->toArray();
+
+        $querySiswa = \App\Models\Siswa::with('kelas');
+        
+        // 🌟 JURUS ANTI-NYASAR: Tarik siswa berdasarkan "Nama Kelas", bukan ID Kelas.
+        if ($kelompok->kelas) {
+            $nama_kelas = $kelompok->kelas->nama_kelas;
+            
+            // Cari SEMUA ID kelas yang bernama "X P 1" di database
+            $semua_id_kelas = \App\Models\Kelas::where('nama_kelas', $nama_kelas)->pluck('id');
+            
+            // Filter siswa yang ada di dalam kumpulan ID kelas tersebut
+            $querySiswa->whereIn('kelas_id', $semua_id_kelas);
+        }
+
+        // Singkirkan siswa yang sudah jadi anggota di kelompok ini
+        if (count($anggota_ids) > 0) {
+            $querySiswa->whereNotIn('id', $anggota_ids);
+        }
+
+        // Tarik datanya, lalu urutkan menggunakan PHP (Sangat aman dari error SQL)
+        $siswaTersedia = $querySiswa->get()->sortBy(function($siswa) {
+            return strtolower($siswa->nama_lengkap ?? $siswa->nama ?? '');
+        });
+
+        return view('erapor.anggota_kelompok', compact('role', 'is_walikelas', 'kelompok', 'siswaTersedia'));
+    }
+
+    public function storeAnggotaKelompok(Request $request, $id)
+    {
+        $kelompok = \App\Models\KelompokKegiatan::findOrFail($id);
+        // syncWithoutDetaching agar data yang sudah ada tidak terhapus saat menambah baru
+        if($request->has('siswa_ids')) {
+            $kelompok->siswas()->syncWithoutDetaching($request->siswa_ids);
+        }
+        return redirect()->back()->with('success', 'Anggota berhasil ditambahkan!');
+    }
+
+    public function destroyAnggotaKelompok($id, $siswa_id)
+    {
+        $kelompok = \App\Models\KelompokKegiatan::findOrFail($id);
+        $kelompok->siswas()->detach($siswa_id); // Lepaskan relasinya
+        return redirect()->back()->with('success', 'Siswa berhasil dihapus dari kelompok!');
+    }
+
+
+    // ====================================================================
+    // 🌟 KELOLA KEGIATAN KELOMPOK P5
+    // ====================================================================
+    public function kegiatanKelompok($id)
+    {
+        // 🌟 PERBAIKAN: Definisikan Role agar Sidebar tidak hilang
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = ($role == 'guru');
+
+        $kelompok = \App\Models\KelompokKegiatan::with(['kelas', 'koordinator', 'kegiatans'])->findOrFail($id);
+        
+        $kegiatan_ids = $kelompok->kegiatans->pluck('id')->toArray();
+
+        // Ambil semua kegiatan P5 yang BELUM ditambahkan ke kelompok ini
+        $kegiatanTersedia = \App\Models\Kegiatan::whereNotIn('id', $kegiatan_ids)
+                            ->orderBy('created_at', 'desc')
+                            ->get();
+
+        // 🌟 PERBAIKAN: Sisipkan compact('role', 'is_walikelas')
+        return view('erapor.kegiatan_kelompok', compact('role', 'is_walikelas', 'kelompok', 'kegiatanTersedia'));
+    }
+
+    public function storeKegiatanKelompok(Request $request, $id)
+    {
+        $kelompok = \App\Models\KelompokKegiatan::findOrFail($id);
+        if($request->has('kegiatan_ids')) {
+            $kelompok->kegiatans()->syncWithoutDetaching($request->kegiatan_ids);
+        }
+        return redirect()->back()->with('success', 'Kegiatan P5 berhasil ditambahkan ke kelompok!');
+    }
+
+    public function destroyKegiatanKelompok($id, $kegiatan_id)
+    {
+        $kelompok = \App\Models\KelompokKegiatan::findOrFail($id);
+        $kelompok->kegiatans()->detach($kegiatan_id);
+        return redirect()->back()->with('success', 'Kegiatan berhasil dihapus dari kelompok!');
+    }
+    // ====================================================================
+    // 🌟 MODUL LEGER NILAI AKADEMIK
+    // ====================================================================
+
+    public function legerNilai(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = ($role == 'guru');
+
+        if ($role != 'admin') return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
+
+        $ta_aktif = \App\Models\TahunAjaran::where('is_active', true)->first();
+
+        // Mengambil data kelas, guru walikelas, dan menghitung jumlah siswa di dalamnya
+        $query = \App\Models\Kelas::with('walikelas')->withCount('siswas');
+        
+        if ($ta_aktif) {
+            $query->where('tahun_ajaran_id', $ta_aktif->id);
+        }
+
+        if ($request->has('search') && $request->search != '') {
+            $query->where('nama_kelas', 'like', '%' . $request->search . '%');
+        }
+
+        if ($request->has('tingkat') && $request->tingkat != '') {
+            $query->where('tingkat', $request->tingkat); // Asumsi ada kolom 'tingkat' di tabel kelas
+        }
+
+        $kelas = $query->orderBy('nama_kelas', 'asc')->paginate(10)->appends($request->all());
+
+        return view('erapor.leger', compact('role', 'is_walikelas', 'kelas', 'ta_aktif'));
+    }
+public function detailLeger($kelas_id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = ($role == 'guru');
+
+        $kelas = \App\Models\Kelas::with('walikelas')->findOrFail($kelas_id);
+        $mapels = \App\Models\MataPelajaran::orderBy('nama_mapel', 'asc')->get(); 
+        $siswas = \App\Models\Siswa::where('kelas_id', $kelas_id)->orderBy('nama_lengkap', 'asc')->get();
+
+        $kumpulanTotalNilai = [];
+
+        foreach ($siswas as $siswa) {
+            $totalNilai = 0;
+            $jumlahMapel = $mapels->count() > 0 ? $mapels->count() : 1;
+            
+            // 🌟 PERBAIKAN: Gunakan variabel sementara (Temporary Array)
+            $temp_nilai = []; 
+            
+            foreach ($mapels as $mapel) {
+                $nilai_dummy = rand(75, 95); 
+                $temp_nilai[$mapel->id] = $nilai_dummy; // Masukkan ke variabel sementara
+                $totalNilai += $nilai_dummy;
+            }
+
+            // Setelah selesai, baru oper bulat-bulat ke objek siswa
+            $siswa->nilai_mapel = $temp_nilai;
+            $siswa->total_nilai = $totalNilai;
+            $siswa->rata_rata = round($totalNilai / $jumlahMapel, 1);
+            $kumpulanTotalNilai[$siswa->id] = $totalNilai;
+        }
+
+        arsort($kumpulanTotalNilai); 
+        $rank = 1; $prevScore = null; $actualRank = 1;
+        
+        foreach ($kumpulanTotalNilai as $siswa_id => $score) {
+            if ($prevScore !== null && $prevScore != $score) {
+                $actualRank = $rank;
+            }
+            $siswaTarget = $siswas->firstWhere('id', $siswa_id);
+            if ($siswaTarget) {
+                $siswaTarget->ranking = $actualRank;
+            }
+            $prevScore = $score;
+            $rank++;
+        }
+
+        return view('erapor.leger_detail', compact('role', 'is_walikelas', 'kelas', 'siswas', 'mapels'));
+    }
+
+    // Fungsi Export PDF
+    public function exportLegerPdf($kelas_id)
+    {
+        $kelas = \App\Models\Kelas::with('walikelas')->findOrFail($kelas_id);
+        $mapels = \App\Models\MataPelajaran::orderBy('nama_mapel', 'asc')->get();
+        $siswas = \App\Models\Siswa::where('kelas_id', $kelas_id)->orderBy('nama_lengkap', 'asc')->get();
+
+        $kumpulanTotalNilai = [];
+        foreach ($siswas as $siswa) {
+            $totalNilai = 0;
+            $jumlahMapel = $mapels->count() > 0 ? $mapels->count() : 1;
+            
+            // 🌟 PERBAIKAN DI SINI JUGA
+            $temp_nilai = []; 
+            
+            foreach ($mapels as $mapel) {
+                $nilai_dummy = rand(75, 95); 
+                $temp_nilai[$mapel->id] = $nilai_dummy;
+                $totalNilai += $nilai_dummy;
+            }
+            
+            $siswa->nilai_mapel = $temp_nilai;
+            $siswa->total_nilai = $totalNilai;
+            $siswa->rata_rata = round($totalNilai / $jumlahMapel, 1);
+            $kumpulanTotalNilai[$siswa->id] = $totalNilai;
+        }
+
+        arsort($kumpulanTotalNilai);
+        $rank = 1; $prevScore = null; $actualRank = 1;
+        foreach ($kumpulanTotalNilai as $siswa_id => $score) {
+            if ($prevScore !== null && $prevScore != $score) $actualRank = $rank;
+            $siswaTarget = $siswas->firstWhere('id', $siswa_id);
+            if ($siswaTarget) $siswaTarget->ranking = $actualRank;
+            $prevScore = $score; $rank++;
+        }
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.leger_pdf', compact('kelas', 'siswas', 'mapels'))->setPaper('legal', 'landscape');
+        $namaFile = 'LEGER_NILAI_' . strtoupper($kelas->nama_kelas) . '.pdf';
+        return $pdf->stream($namaFile, ['Attachment' => false]); 
+    }
+
+    // Fungsi Export Excel
+    public function exportLegerExcel($kelas_id)
+    {
+        $kelas = \App\Models\Kelas::with('walikelas')->findOrFail($kelas_id);
+        $mapels = \App\Models\MataPelajaran::orderBy('nama_mapel', 'asc')->get();
+        $siswas = \App\Models\Siswa::where('kelas_id', $kelas_id)->orderBy('nama_lengkap', 'asc')->get();
+
+        $kumpulanTotalNilai = [];
+        foreach ($siswas as $siswa) {
+            $totalNilai = 0;
+            $jumlahMapel = $mapels->count() > 0 ? $mapels->count() : 1;
+            
+            // 🌟 PERBAIKAN DI SINI JUGA
+            $temp_nilai = []; 
+            
+            foreach ($mapels as $mapel) {
+                $nilai_dummy = rand(75, 95); 
+                $temp_nilai[$mapel->id] = $nilai_dummy;
+                $totalNilai += $nilai_dummy;
+            }
+            
+            $siswa->nilai_mapel = $temp_nilai;
+            $siswa->total_nilai = $totalNilai;
+            $siswa->rata_rata = round($totalNilai / $jumlahMapel, 1);
+            $kumpulanTotalNilai[$siswa->id] = $totalNilai;
+        }
+
+        arsort($kumpulanTotalNilai);
+        $rank = 1; $prevScore = null; $actualRank = 1;
+        foreach ($kumpulanTotalNilai as $siswa_id => $score) {
+            if ($prevScore !== null && $prevScore != $score) $actualRank = $rank;
+            $siswaTarget = $siswas->firstWhere('id', $siswa_id);
+            if ($siswaTarget) $siswaTarget->ranking = $actualRank;
+            $prevScore = $score; $rank++;
+        }
+
+        $namaFile = 'LEGER_NILAI_' . strtoupper($kelas->nama_kelas) . '.xlsx';
+        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\LegerExport($kelas, $siswas, $mapels), $namaFile);
+    }
+    // ====================================================================
+    // 🌟 MODUL CETAK RAPOR
+    // ====================================================================
+
+    public function cetakRapor(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = ($role == 'guru');
+
+        if ($role != 'admin' && !$is_walikelas) return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
+
+        $ta_aktif = \App\Models\TahunAjaran::where('is_active', true)->first();
+
+        $query = \App\Models\Kelas::with('walikelas')->withCount('siswas');
+        
+        if ($ta_aktif) {
+            $query->where('tahun_ajaran_id', $ta_aktif->id);
+        }
+
+        if ($request->has('search') && $request->search != '') {
+            $query->where('nama_kelas', 'like', '%' . $request->search . '%');
+        }
+
+        $kelas = $query->orderBy('nama_kelas', 'asc')->paginate(10)->appends($request->all());
+
+        return view('erapor.cetakrapor', compact('role', 'is_walikelas', 'kelas', 'ta_aktif'));
+    }
+
+    public function detailCetakRapor($kelas_id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = ($role == 'guru');
+
+        $kelas = \App\Models\Kelas::with('walikelas')->findOrFail($kelas_id);
+        $ta_aktif = \App\Models\TahunAjaran::where('is_active', true)->first();
+        $siswas = \App\Models\Siswa::where('kelas_id', $kelas_id)->orderBy('nama_lengkap', 'asc')->get();
+
+        return view('erapor.cetakrapor_detail', compact('role', 'is_walikelas', 'kelas', 'siswas', 'ta_aktif'));
+    }
+    // ====================================================================
+    // 🌟 LOGIKA GENERATE PDF RAPOR
+    // ====================================================================
+
+    public function pdfKelengkapan(Request $request, $siswa_id)
+    {
+        $siswa = \App\Models\Siswa::with('kelas')->findOrFail($siswa_id);
+        $jenis_kertas = $request->query('kertas', 'F4');
+        
+        // Data Sekolah Dummy (Bisa diganti jika sudah ada tabel Profil Sekolah)
+        $sekolah = [
+            'nama' => 'SMK MAARIF CICALENGKA',
+            'npsn' => '20234567',
+            'nss' => '203040807',
+            'alamat' => 'Jl. Raya Cicalengka No. 17',
+            'kodepos' => '40395',
+            'telepon' => '081234567890',
+            'desa' => 'Cicalengka',
+            'kecamatan' => 'Cicalengka',
+            'kabupaten' => 'Bandung',
+            'provinsi' => 'Jawa Barat',
+            'website' => 'smkmaarifcicalengka33.sch.id',
+            'email' => 'info@smkmaarifcicalengka33.sch.id'
+        ];
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.pdf_kelengkapan', compact('siswa', 'sekolah'));
+        
+        // Seting Ukuran Kertas (F4/Folio vs A4)
+        if ($jenis_kertas == 'F4') {
+            $pdf->setPaper([0, 0, 612.00, 936.00], 'portrait'); // Ukuran Folio dalam pixel
+        } else {
+            $pdf->setPaper('a4', 'portrait');
+        }
+
+        $namaFile = 'KELENGKAPAN_RAPOR_' . strtoupper(str_replace(' ', '_', $siswa->nama_lengkap ?? $siswa->nama)) . '.pdf';
+        return $pdf->stream($namaFile, ['Attachment' => false]);
+    }
+
+    public function pdfSemester(Request $request, $siswa_id)
+    {
+        $siswa = \App\Models\Siswa::with(['kelas.walikelas'])->findOrFail($siswa_id);
+        $ta_aktif = \App\Models\TahunAjaran::where('is_active', true)->first();
+        $jenis_kertas = $request->query('kertas', 'F4');
+        
+        // Ambil Data Mata Pelajaran & Nilai Akademik
+        $mapels = \App\Models\MataPelajaran::orderBy('nama_mapel', 'asc')->get();
+        
+        // 🌟 PERBAIKAN: Gunakan Temporary Array agar Eloquent tidak marah
+        $temp_nilai = [];
+        foreach ($mapels as $mapel) {
+            // TODO: Nanti diganti query ke tabel nilai sungguhan
+            $temp_nilai[$mapel->id] = rand(80, 95); 
+        }
+        // Masukkan bulat-bulat ke objek siswa
+        $siswa->nilai_mapel = $temp_nilai;
+
+        // Ambil Data Kelompok P5 untuk Siswa Ini
+        $kelompok = \App\Models\KelompokKegiatan::whereHas('siswas', function($q) use($siswa_id) {
+            $q->where('siswa_id', $siswa_id);
+        })->with('kegiatans')->first();
+
+        // Data Sekolah
+        $sekolah = [
+            'nama' => 'SMK MAARIF CICALENGKA', 
+            'alamat' => 'Jl. Raya Cicalengka No. 17'
+        ];
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.pdf_semester', compact('siswa', 'ta_aktif', 'mapels', 'kelompok', 'sekolah'));
+        
+        // Seting Kertas
+        if ($jenis_kertas == 'F4') {
+            $pdf->setPaper([0, 0, 612.00, 936.00], 'portrait');
+        } else {
+            $pdf->setPaper('a4', 'portrait');
+        }
+
+        $namaFile = 'RAPOR_SEMESTER_' . strtoupper(str_replace(' ', '_', $siswa->nama_lengkap ?? $siswa->nama)) . '.pdf';
+        return $pdf->stream($namaFile, ['Attachment' => false]);
+    }
 }

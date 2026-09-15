@@ -83,6 +83,48 @@ Route::middleware('auth')->group(function () {
     Route::put('/e-rapor/dimensi/{id}', [EraporController::class, 'updateDimensi'])->name('erapor.dimensi.update');
     Route::delete('/e-rapor/dimensi/{id}', [EraporController::class, 'destroyDimensi'])->name('erapor.dimensi.destroy');
 
+    // 🌟 RUTE DATA KEGIATAN P5
+    Route::get('/e-rapor/kegiatan', [EraporController::class, 'dataKegiatan'])->name('erapor.kegiatan');
+    Route::post('/e-rapor/kegiatan', [EraporController::class, 'storeKegiatan'])->name('erapor.kegiatan.store');
+    Route::put('/e-rapor/kegiatan/{id}', [EraporController::class, 'updateKegiatan'])->name('erapor.kegiatan.update');
+    Route::delete('/e-rapor/kegiatan/{id}', [EraporController::class, 'destroyKegiatan'])->name('erapor.kegiatan.destroy');
+
+    // 🌟 RUTE KELOMPOK KOKURIKULER (P5)
+    Route::get('/e-rapor/kelompok', [EraporController::class, 'dataKelompok'])->name('erapor.kelompok');
+    Route::post('/e-rapor/kelompok', [EraporController::class, 'storeKelompok'])->name('erapor.kelompok.store');
+    Route::put('/e-rapor/kelompok/{id}', [EraporController::class, 'updateKelompok'])->name('erapor.kelompok.update');
+    Route::delete('/e-rapor/kelompok/{id}', [EraporController::class, 'destroyKelompok'])->name('erapor.kelompok.destroy');
+
+    // 🌟 RUTE ANGGOTA KELOMPOK
+    Route::get('/e-rapor/kelompok/{id}/anggota', [EraporController::class, 'anggotaKelompok'])->name('erapor.kelompok.anggota');
+    Route::post('/e-rapor/kelompok/{id}/anggota', [EraporController::class, 'storeAnggotaKelompok'])->name('erapor.kelompok.anggota.store');
+    Route::delete('/e-rapor/kelompok/{id}/anggota/{siswa_id}', [EraporController::class, 'destroyAnggotaKelompok'])->name('erapor.kelompok.anggota.destroy');
+
+    // 🌟 RUTE KEGIATAN KELOMPOK
+    Route::get('/e-rapor/kelompok/{id}/kegiatan', [EraporController::class, 'kegiatanKelompok'])->name('erapor.kelompok.kegiatan');
+    Route::post('/e-rapor/kelompok/{id}/kegiatan', [EraporController::class, 'storeKegiatanKelompok'])->name('erapor.kelompok.kegiatan.store');
+    Route::delete('/e-rapor/kelompok/{id}/kegiatan/{kegiatan_id}', [EraporController::class, 'destroyKegiatanKelompok'])->name('erapor.kelompok.kegiatan.destroy');
+
+    // ====================================================================
+    // 🌟 RUTE RAPORT & LEGER NILAI
+    // ====================================================================
+    Route::get('/e-rapor/leger', [EraporController::class, 'legerNilai'])->name('erapor.leger');
+    Route::get('/e-rapor/leger/{kelas_id}', [EraporController::class, 'detailLeger'])->name('erapor.leger.detail');
+    
+    // Rute Export (Akan kita buat fungsionalitasnya di Tahap 2)
+    Route::get('/e-rapor/leger/{kelas_id}/pdf', [EraporController::class, 'exportLegerPdf'])->name('erapor.leger.pdf');
+    Route::get('/e-rapor/leger/{kelas_id}/excel', [EraporController::class, 'exportLegerExcel'])->name('erapor.leger.excel');
+    
+    // ====================================================================
+    // 🌟 RUTE CETAK RAPOR
+    // ====================================================================
+    Route::get('/e-rapor/cetakrapor', [EraporController::class, 'cetakRapor'])->name('erapor.cetakrapor');
+    Route::get('/e-rapor/cetakrapor/{kelas_id}', [EraporController::class, 'detailCetakRapor'])->name('erapor.cetakrapor.detail');
+    
+    // Rute Generate PDF (Logikanya akan kita buat di Tahap 2)
+    Route::get('/e-rapor/cetakrapor/kelengkapan/{siswa_id}', [EraporController::class, 'pdfKelengkapan'])->name('erapor.cetakrapor.kelengkapan');
+    Route::get('/e-rapor/cetakrapor/semester/{siswa_id}', [EraporController::class, 'pdfSemester'])->name('erapor.cetakrapor.semester');
+
     
     // --- ROUTE DATA PENGGUNA ---
     Route::get('/users', [UserController::class, 'index']);
@@ -106,7 +148,11 @@ Route::middleware('auth')->group(function () {
     Route::delete('/mata-pelajaran/{id}', [MataPelajaranController::class, 'destroy']);
     Route::post('/mata-pelajaran/import', [MataPelajaranController::class, 'importExcel']);
     Route::get('/mata-pelajaran/template', [MataPelajaranController::class, 'downloadTemplate']);
-
+    Route::post('/mata-pelajaran/update-urutan', [MataPelajaranController::class, 'updateUrutan'])->name('mata-pelajaran.update-urutan');
+    Route::post('/mata-pelajaran/{id}/mapping', [\App\Http\Controllers\MataPelajaranController::class, 'updateMapping']);
+    Route::get('/pembelajaran', [\App\Http\Controllers\PembelajaranController::class, 'index'])->name('pembelajaran.index');
+    Route::post('/pembelajaran', [\App\Http\Controllers\PembelajaranController::class, 'store'])->name('pembelajaran.store');
+    
     // --- RUTE DATA KELAS ---
     Route::get('/kelas', [KelasController::class, 'index']);
     Route::post('/kelas', [KelasController::class, 'store']);
