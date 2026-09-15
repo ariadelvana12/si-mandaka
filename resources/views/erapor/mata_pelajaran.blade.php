@@ -3,9 +3,16 @@
 @section('title', 'Data Mata Pelajaran')
 
 @section('content')
-    <div class="mb-8">
-        <h1 class="text-2xl font-bold text-gray-900">Mata Pelajaran (Mapel)</h1>
-        <p class="text-sm text-gray-500 font-medium mt-1">Daftar muatan pelajaran yang tersinkronisasi dengan sistem kurikulum Si-Mandaka.</p>
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Mata Pelajaran (Mapel)</h1>
+            <p class="text-sm text-gray-500 font-medium mt-1">Daftar muatan pelajaran yang tersinkronisasi dengan sistem kurikulum Si-Mandaka.</p>
+        </div>
+        <div>
+            <span class="px-4 py-2 bg-gray-100 text-gray-600 font-bold rounded-xl text-sm border border-gray-200 shadow-sm">
+                Mode Read-Only
+            </span>
+        </div>
     </div>
 
     <!-- Kotak Tabel -->
@@ -16,8 +23,7 @@
             <form action="{{ route('erapor.mata_pelajaran') }}" method="GET" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 
                 <div class="relative w-full sm:max-w-md flex items-center">
-                    <svg class="w-5 h-5 absolute left-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau kode mapel..." class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-maarif-600 focus:border-transparent transition-all bg-white shadow-sm" onchange="this.form.submit()">
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau kode mapel..." class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-maarif-600 focus:border-transparent transition-all bg-white shadow-sm" onchange="this.form.submit()">
                 </div>
                 
                 <div class="flex items-center gap-2 shrink-0">
@@ -32,13 +38,15 @@
 
         <!-- Tabel Responsif -->
         <div class="overflow-x-auto custom-scrollbar">
-            <table class="w-full text-left border-collapse min-w-[600px]">
+            <table class="w-full text-left border-collapse min-w-[1000px]">
                 <thead>
                     <tr class="bg-white border-b border-gray-100 text-gray-400 text-[11px] uppercase tracking-wider">
                         <th class="px-6 py-4 font-bold w-16 text-center">No</th>
-                        <th class="px-6 py-4 font-bold">Kode Mapel</th>
+                        <th class="px-6 py-4 font-bold w-32">Kode Mapel</th>
                         <th class="px-6 py-4 font-bold">Nama Mata Pelajaran</th>
-                        <th class="px-6 py-4 font-bold">Kelompok</th>
+                        <th class="px-6 py-4 font-bold w-32 text-center">Kelompok</th>
+                        <th class="px-6 py-4 font-bold w-48 text-center">Urutan (X | XI | XII)</th>
+                        <th class="px-6 py-4 font-bold w-64">Distribusi Kelas & Pengampu</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -51,34 +59,48 @@
                             
                             <td class="px-6 py-4">
                                 <span class="px-2.5 py-1 bg-gray-100 text-gray-600 font-bold rounded-md text-xs font-mono border border-gray-200">
-                                    <!-- Logika pintar mengecek nama kolom -->
                                     {{ $m->kode_mapel ?? $m->kode_pelajaran ?? $m->kode ?? '-' }}
                                 </span>
                             </td>
                             
                             <td class="px-6 py-4">
-                                <!-- Logika pintar mengecek nama kolom -->
                                 <div class="font-bold text-gray-900 text-sm">
                                     {{ $m->nama_mapel ?? $m->nama_pelajaran ?? 'Nama Mapel' }}
                                 </div>
                             </td>
                             
-                            <td class="px-6 py-4">
-                                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500">
-                                    <svg class="w-3.5 h-3.5 text-maarif-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
-                                    <!-- Logika pintar mengecek nama kolom -->
+                            <td class="px-6 py-4 text-center">
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-50 text-slate-600 border border-slate-200 rounded-md text-[11px] font-bold">
                                     {{ $m->kelompok ?? $m->kelompok_mapel ?? 'Umum' }}
                                 </span>
+                            </td>
+
+                            <td class="px-6 py-4 text-center">
+                                <div class="flex items-center justify-center gap-1.5 text-[10px] font-bold">
+                                    <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded shadow-sm">X: {{ $m->urutan_x ?? '-' }}</span>
+                                    <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded shadow-sm">XI: {{ $m->urutan_xi ?? '-' }}</span>
+                                    <span class="px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded shadow-sm">XII: {{ $m->urutan_xii ?? '-' }}</span>
+                                </div>
+                            </td>
+
+                            <td class="px-6 py-4">
+                                <div class="flex flex-wrap gap-1.5 max-w-[300px] max-h-16 overflow-y-auto custom-scrollbar pr-2">
+                                    @forelse($m->kelas as $k)
+                                        <span class="px-2 py-1 bg-indigo-50 text-indigo-700 text-[10px] font-bold rounded shadow-sm border border-indigo-100">
+                                            {{ $k->nama_kelas }} : <span class="font-normal">{{ isset($guruDict) && $k->pivot->guru_id ? ($guruDict[$k->pivot->guru_id] ?? 'Guru Terdaftar') : 'Belum Diatur' }}</span>
+                                        </span>
+                                    @empty
+                                        <span class="text-xs text-gray-400 italic">Belum ada mapping kelas</span>
+                                    @endforelse
+                                </div>
                             </td>
 
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="px-6 py-16 text-center">
-                                <div class="w-16 h-16 bg-gray-50 text-gray-300 rounded-full flex items-center justify-center mx-auto mb-3">
-                                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                                </div>
-                                <span class="text-gray-500 font-medium text-sm">Tidak ada data mata pelajaran yang ditemukan.</span>
+                            <td colspan="6" class="px-6 py-16 text-center">
+                                <span class="inline-block px-4 py-2 bg-gray-100 text-gray-500 rounded-lg text-sm font-semibold mb-2 border border-gray-200">Data Kosong</span>
+                                <p class="text-gray-400 font-medium text-sm mt-2">Tidak ada data mata pelajaran yang ditemukan.</p>
                             </td>
                         </tr>
                     @endforelse
