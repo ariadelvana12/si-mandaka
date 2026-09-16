@@ -984,4 +984,146 @@ class EraporController extends Controller
         $namaFile = 'RAPOR_SEMESTER_' . strtoupper(str_replace(' ', '_', $siswa->nama_lengkap ?? $siswa->nama)) . '.pdf';
         return $pdf->stream($namaFile, ['Attachment' => false]);
     }
+    // ====================================================================
+    // 🌟 MODUL TUJUAN PEMBELAJARAN (GURU)
+    // ====================================================================
+    // ====================================================================
+    // 🌟 MODUL TUJUAN PEMBELAJARAN (GURU)
+    // ====================================================================
+    public function tujuanPembelajaran(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        if ($role != 'guru' && $role != 'admin') {
+            return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
+        }
+
+        // 🌟 JEMBATAN PINTAR: Cari ID Guru di tabel gurus (karena ID user dan guru berbeda)
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru_id_asli = $user->id; // Default
+        
+        if (!empty($nama_user)) {
+            $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+            if ($guru) {
+                $guru_id_asli = $guru->id;
+            }
+        }
+
+        // 🌟 QUERY SAKTI (Pivot Check): 
+        // 1. whereHas: Ambil Mapel yang ADA jadwalnya untuk guru ini
+        // 2. with: Filter agar daftar Kelas yang muncul HANYA kelas yang diajarkan guru ini
+        $mapels = \App\Models\MataPelajaran::whereHas('kelas', function($query) use ($guru_id_asli, $user) {
+                $query->where('kelas_mata_pelajaran.guru_id', $guru_id_asli)
+                      ->orWhere('kelas_mata_pelajaran.guru_id', $user->id);
+            })
+            ->with(['kelas' => function($query) use ($guru_id_asli, $user) {
+                $query->where('kelas_mata_pelajaran.guru_id', $guru_id_asli)
+                      ->orWhere('kelas_mata_pelajaran.guru_id', $user->id);
+            }])
+            ->get();
+        
+        // Ambil data tujuan yang sudah diinput guru ini
+        $tujuan_list = \App\Models\TujuanPembelajaran::where('guru_id', $user->id)->get();
+
+        return view('erapor.tujuan_pembelajaran', compact('role', 'is_walikelas', 'mapels', 'tujuan_list', 'user'));
+    }
+
+    public function simpanTujuanPembelajaran(Request $request)
+    {
+        $user = auth()->user();
+        $mapel_id = $request->mata_pelajaran_id;
+        $kelas_id = $request->kelas_id;
+        
+        // Hapus data lama untuk mapel & kelas ini (Metode Replace All)
+        \App\Models\TujuanPembelajaran::where('guru_id', $user->id)
+            ->where('mata_pelajaran_id', $mapel_id)
+            ->where('kelas_id', $kelas_id)
+            ->delete();
+
+        // Insert data baru jika ada
+        if ($request->has('deskripsi')) {
+            foreach ($request->deskripsi as $key => $teks) {
+                if (!empty($teks)) {
+                    \App\Models\TujuanPembelajaran::create([
+                        'guru_id' => $user->id,
+                        'mata_pelajaran_id' => $mapel_id,
+                        'kelas_id' => $kelas_id,
+                        'deskripsi' => $teks,
+                        'is_active' => $request->status[$key] == 'aktif' ? true : false
+                    ]);
+                }
+            }
+        }
+
+        return redirect()->back()->with('success', 'Tujuan Pembelajaran berhasil disimpan!');
+    }
+   public function penilaianAkhir(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        if ($role != 'guru' && $role != 'admin') {
+            return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
+        }
+
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru_id_asli = $user->id;
+        if (!empty($nama_user)) {
+            $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+            if ($guru) { $guru_id_asli = $guru->id; }
+        }
+
+        $mapels = \App\Models\MataPelajaran::whereHas('kelas', function($query) use ($guru_id_asli, $user) {
+                $query->where('kelas_mata_pelajaran.guru_id', $guru_id_asli)->orWhere('kelas_mata_pelajaran.guru_id', $user->id);
+            })->with(['kelas' => function($query) use ($guru_id_asli, $user) {
+                $query->where('kelas_mata_pelajaran.guru_id', $guru_id_asli)->orWhere('kelas_mata_pelajaran.guru_id', $user->id);
+            }])->get();
+            
+        $tujuan_list = \App\Models\TujuanPembelajaran::where('guru_id', $user->id)->where('is_active', true)->get();
+        
+        // 🌟 TARIK DATA NILAI YANG SUDAH TERSIMPAN DI DATABASE
+        $nilai_list = \App\Models\PenilaianAkhir::where('guru_id', $guru_id_asli)->get();
+
+        return view('erapor.penilaian_akhir', compact('role', 'is_walikelas', 'mapels', 'tujuan_list', 'nilai_list', 'user'));
+    }
+    public function simpanNilaiAkhir(Request $request)
+    {
+        $user = auth()->user();
+        $mapel_id = $request->mapel_id;
+        $kelas_id = $request->kelas_id;
+
+        // Cari ID guru asli
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru_id_asli = $user->id;
+        if (!empty($nama_user)) {
+            $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+            if ($guru) { $guru_id_asli = $guru->id; }
+        }
+
+        // Simpan setiap nilai yang diinput ke database
+        if ($request->has('nilai_angka')) {
+            foreach ($request->nilai_angka as $siswa_id => $nilai) {
+                if ($nilai !== null && $nilai !== '') {
+                    \App\Models\PenilaianAkhir::updateOrCreate(
+                        [
+                            'guru_id' => $guru_id_asli,
+                            'mata_pelajaran_id' => $mapel_id,
+                            'kelas_id' => $kelas_id,
+                            'siswa_id' => $siswa_id,
+                        ],
+                        [
+                            'nilai_akhir' => $nilai,
+                        ]
+                    );
+                }
+            }
+        }
+
+        return redirect()->back()->with('success', 'Nilai angka berhasil disimpan sementara!');
+    }
 }

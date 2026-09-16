@@ -125,6 +125,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/e-rapor/cetakrapor/kelengkapan/{siswa_id}', [EraporController::class, 'pdfKelengkapan'])->name('erapor.cetakrapor.kelengkapan');
     Route::get('/e-rapor/cetakrapor/semester/{siswa_id}', [EraporController::class, 'pdfSemester'])->name('erapor.cetakrapor.semester');
 
+    Route::get('/e-rapor/tujuan-pembelajaran', [\App\Http\Controllers\EraporController::class, 'tujuanPembelajaran'])->name('erapor.tujuan_pembelajaran');
+    Route::post('/e-rapor/tujuan-pembelajaran/simpan', [\App\Http\Controllers\EraporController::class, 'simpanTujuanPembelajaran'])->name('erapor.simpan_tujuan');
+    Route::get('/e-rapor/penilaian-akhir', [\App\Http\Controllers\EraporController::class, 'penilaianAkhir'])->name('erapor.penilaian_akhir');
+    Route::post('/e-rapor/penilaian-akhir/simpan', [\App\Http\Controllers\EraporController::class, 'simpanNilaiAkhir'])->name('erapor.simpan_nilai');
     
     // --- ROUTE DATA PENGGUNA ---
     Route::get('/users', [UserController::class, 'index']);
