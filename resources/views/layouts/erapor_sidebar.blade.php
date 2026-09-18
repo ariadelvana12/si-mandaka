@@ -85,14 +85,14 @@
                 <span class="text-sm">Cetak Rapor</span>
             </a>
             
-            <!-- MENU RAPOR PKL (KEMBALI HADIR) -->
+            <!-- MENU RAPOR PKL -->
             <a href="#" class="flex items-center gap-3 px-3 py-2.5 text-gray-300 cursor-not-allowed rounded-xl mb-1 mt-2 font-medium">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
                 <span class="text-sm">Rapor PKL</span>
                 <span class="ml-auto bg-gray-100 text-[9px] font-bold px-2 py-0.5 rounded text-gray-400 border border-gray-200">SOON</span>
             </a>
 
-            <!-- MENU PENGATURAN (KEMBALI HADIR) -->
+            <!-- MENU PENGATURAN -->
             <p class="px-3 text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-2 mt-6">Menu Pengaturan</p>
             <a href="#" class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl mb-4 transition-colors font-medium group">
                 <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
@@ -113,13 +113,13 @@
                 <span class="text-sm">Dashboard</span>
             </a>
             
-            <!-- Tujuan Pembelajaran (BARU) -->
+            <!-- Tujuan Pembelajaran -->
             <a href="/e-rapor/tujuan-pembelajaran" class="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-colors {{ request()->is('e-rapor/tujuan-pembelajaran*') ? 'bg-maarif-50 text-maarif-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium group' }}">
                 <svg class="w-5 h-5 {{ request()->is('e-rapor/tujuan-pembelajaran*') ? '' : 'text-gray-400 group-hover:text-gray-900' }} transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
                 <span class="text-sm">Tujuan Pembelajaran</span>
             </a>
 
-            <!-- Penilaian Akhir (BARU) -->
+            <!-- Penilaian Akhir -->
             <a href="/e-rapor/penilaian-akhir" class="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-colors {{ request()->is('e-rapor/penilaian-akhir*') ? 'bg-maarif-50 text-maarif-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium group' }}">
                 <svg class="w-5 h-5 {{ request()->is('e-rapor/penilaian-akhir*') ? '' : 'text-gray-400 group-hover:text-gray-900' }} transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 <span class="text-sm">Penilaian Akhir</span>
@@ -127,19 +127,53 @@
         @endif
 
         <!-- ============================================== -->
-        <!-- 🌟 MENU KHUSUS WALI KELAS -->
+        <!-- 🌟 MENU KHUSUS WALI KELAS (DIPERBARUI) -->
         <!-- ============================================== -->
         @if(isset($is_walikelas) && $is_walikelas)
             <p class="px-3 text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-6 mb-2">Tugas Wali Kelas</p>
             
-            <a href="/e-rapor/kehadiran" class="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-colors {{ request()->is('e-rapor/kehadiran') ? 'bg-maarif-50 text-maarif-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium group' }}">
-                <svg class="w-5 h-5 {{ request()->is('e-rapor/kehadiran') ? '' : 'text-gray-400 group-hover:text-gray-900' }} transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-                <span class="text-sm">Kehadiran Siswa</span>
+            <!-- DROPDOWN KELOLA WALAS -->
+            <div>
+                @php
+                    // 🌟 MODIFIKASI: DROPDOWN TETAP TERBUKA JIKA LAGI DI HALAMAN EKSKUL
+                    $isWalasActive = request()->is('e-rapor/walas/*') || request()->routeIs('erapor.pembina.ekskul*');
+                @endphp
+                <button onclick="toggleSubmenu('submenu-walas', 'icon-walas')" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl mb-1 transition-colors {{ $isWalasActive ? 'bg-maarif-50 text-maarif-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium group' }}">
+                    <div class="flex items-center gap-3">
+                        <svg class="w-5 h-5 {{ $isWalasActive ? '' : 'text-gray-400 group-hover:text-gray-900' }} transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                        <span class="text-sm">Kelola Walas</span>
+                    </div>
+                    <!-- Ikon Panah -->
+                    <svg id="icon-walas" class="w-4 h-4 transition-transform duration-200 {{ $isWalasActive ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+            
+                <!-- Isi Submenu -->
+                <ul id="submenu-walas" class="{{ $isWalasActive ? 'block' : 'hidden' }} overflow-hidden transition-all duration-300 mt-1 space-y-1 border-l-2 border-gray-100 ml-5 pl-2 mb-2">
+                    <li><a href="/e-rapor/walas/kokurikuler" class="block px-3 py-2 text-xs rounded-lg {{ request()->is('e-rapor/walas/kokurikuler*') ? 'text-maarif-700 font-bold bg-maarif-50' : 'text-gray-500 font-medium hover:text-gray-900 hover:bg-gray-50' }} transition-colors">Kokurikuler</a></li>
+                    
+                    <!-- 🌟 1. LINK UNTUK WALI KELAS (MAPPING SISWA) -->
+                    <li><a href="{{ route('erapor.walas.ekskul') }}" class="block px-3 py-2 text-xs rounded-lg {{ request()->routeIs('erapor.walas.ekskul*') ? 'text-maarif-700 font-bold bg-maarif-50' : 'text-gray-500 font-medium hover:text-gray-900 hover:bg-gray-50' }} transition-colors">Mapping Ekstrakurikuler</a></li>
+                    
+                    <!-- 🌟 2. LINK UNTUK PEMBINA (INPUT NILAI) -->
+                    <li><a href="{{ route('erapor.pembina.ekskul') }}" class="block px-3 py-2 text-xs rounded-lg {{ request()->routeIs('erapor.pembina.ekskul*') ? 'text-maarif-700 font-bold bg-maarif-50' : 'text-gray-500 font-medium hover:text-gray-900 hover:bg-gray-50' }} transition-colors">Nilai Ekskul (Pembina)</a></li>
+                    
+                    <li><a href="/e-rapor/walas/siswa" class="block px-3 py-2 text-xs rounded-lg {{ request()->is('e-rapor/walas/siswa') ? 'text-maarif-700 font-bold bg-maarif-50' : 'text-gray-500 font-medium hover:text-gray-900 hover:bg-gray-50' }} transition-colors">Data Siswa</a></li>
+                    <li><a href="/e-rapor/walas/ketidakhadiran" class="block px-3 py-2 text-xs rounded-lg {{ request()->is('e-rapor/walas/ketidakhadiran') ? 'text-maarif-700 font-bold bg-maarif-50' : 'text-gray-500 font-medium hover:text-gray-900 hover:bg-gray-50' }} transition-colors">Ketidakhadiran</a></li>
+                    <li><a href="/e-rapor/walas/catatan" class="block px-3 py-2 text-xs rounded-lg {{ request()->is('e-rapor/walas/catatan') ? 'text-maarif-700 font-bold bg-maarif-50' : 'text-gray-500 font-medium hover:text-gray-900 hover:bg-gray-50' }} transition-colors">Catatan Kelas</a></li>
+                </ul>
+            </div>
+
+        
+            <!-- CETAK LEGER -->
+            <a href="{{ route('erapor.walas.leger') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 transition-colors {{ request()->routeIs('erapor.walas.leger*') ? 'bg-maarif-50 text-maarif-700 font-semibold' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium group' }}">
+                <svg class="w-5 h-5 {{ request()->routeIs('erapor.walas.leger*') ? '' : 'text-gray-400 group-hover:text-gray-900' }} transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <span class="text-sm">Cetak Leger</span>
             </a>
 
-            <a href="/e-rapor/cetakrapor" class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl mb-1 transition-colors font-medium group">
+            <!-- CETAK RAPOR -->
+            <a href="/e-rapor/walas/cetak-rapor" class="flex items-center gap-3 px-3 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-xl mb-1 transition-colors font-medium group">
                 <svg class="w-5 h-5 text-gray-400 group-hover:text-gray-900 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4h10z"></path></svg>
-                <span class="text-sm">Cetak Rapor & Leger</span>
+                <span class="text-sm">Cetak Rapor</span>
             </a>
         @endif
 
@@ -156,3 +190,19 @@
         </form>
     </div>
 </aside>
+
+<!-- SCRIPT UNTUK DROPDOWN MENU WALI KELAS -->
+<script>
+    function toggleSubmenu(menuId, iconId) {
+        const menu = document.getElementById(menuId);
+        const icon = document.getElementById(iconId);
+        
+        if (menu.classList.contains('hidden')) {
+            menu.classList.remove('hidden');
+            icon.classList.add('rotate-180');
+        } else {
+            menu.classList.add('hidden');
+            icon.classList.remove('rotate-180');
+        }
+    }
+</script>

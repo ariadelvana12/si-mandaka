@@ -1126,4 +1126,1003 @@ class EraporController extends Controller
 
         return redirect()->back()->with('success', 'Nilai angka berhasil disimpan sementara!');
     }
+    // ====================================================================
+    // 🌟 MODUL WALI KELAS: KOKURIKULER (P5)
+    // ====================================================================
+    public function walasKokurikuler(Request $request)
+    {
+        $user = auth()->user();
+        
+        // Tangkap role agar sidebar tidak hilang
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        if (!$is_walikelas) {
+            return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak! Anda bukan Wali Kelas.');
+        }
+
+        // 🌟 JEMBATAN PINTAR: Cari ID Guru Asli
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru_id_asli = $user->id;
+        
+        if (!empty($nama_user)) {
+            $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+            if ($guru) { 
+                $guru_id_asli = $guru->id; 
+            }
+        }
+
+        // 🌟 TARIK DATA KELAS ASLI DARI DATABASE
+        $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)
+                            ->orWhere('wali_kelas_id', $user->id)
+                            ->first();
+                            
+        // Ambil nama kelas aslinya
+        $nama_kelas_asli = $kelas_walas ? $kelas_walas->nama_kelas : 'Kelas Tidak Ditemukan';
+
+        // 🌟 RENDER DATA (Sementara digabung dengan Dummy ID, tapi Nama Kelas Asli)
+        // Nanti ini diganti dengan query dari tabel kelompok kokurikuler beneran
+        $kelompok_list = [
+            (object)[
+                'id' => 1,
+                'nama_kelompok' => $nama_kelas_asli . ' - Kelompok 1',
+                'kelas' => $nama_kelas_asli,
+                'koordinator' => $nama_user,
+            ]
+        ];
+
+        return view('erapor.walas.kokurikuler', compact('role', 'user', 'is_walikelas', 'kelompok_list'));
+    }
+    public function anggotaKokurikuler($id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Jembatan Pintar (Cari kelas asli)
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru_id_asli = $user->id;
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        if ($guru) { $guru_id_asli = $guru->id; }
+
+        $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id)->first();
+        $nama_kelas_asli = $kelas_walas ? $kelas_walas->nama_kelas : 'Kelas Tidak Ditemukan';
+
+        $kelompok = (object)[
+            'id' => $id,
+            'nama_kelompok' => $nama_kelas_asli . ' - Kelompok 1',
+            'kelas' => $nama_kelas_asli,
+            'koordinator' => $nama_user,
+        ];
+
+        // Tarik anak-anak asli dari tabel siswa berdasarkan kelas wali ini
+        $anggota_list = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas_walas->id ?? 0)->get();
+
+        return view('erapor.walas.kokurikuler_anggota', compact('role', 'user', 'is_walikelas', 'kelompok', 'anggota_list'));
+    }
+   public function kegiatanKokurikuler($id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru_id_asli = $user->id;
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        if ($guru) { $guru_id_asli = $guru->id; }
+
+        $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id)->first();
+        $nama_kelas_asli = $kelas_walas ? $kelas_walas->nama_kelas : 'Kelas Tidak Ditemukan';
+
+        $kelompok = (object)[
+            'id' => $id,
+            'nama_kelompok' => $nama_kelas_asli . ' - Kelompok 1',
+            'kelas' => $nama_kelas_asli,
+            'koordinator' => $nama_user,
+        ];
+
+        // 🌟 TARIK SEMUA KEGIATAN DARI ADMIN (Untuk ditampilkan di Modal)
+        $semua_kegiatan = \App\Models\Kegiatan::all();
+
+        // 🌟 CARI KEGIATAN YANG SUDAH DIPILIH OLEH WALI KELAS INI
+        $kegiatan_terpilih_ids = \Illuminate\Support\Facades\DB::table('kegiatan_kelompok')
+                                    ->where('kelompok_id', $id)
+                                    ->pluck('kegiatan_id')
+                                    ->toArray();
+
+        // Tampilkan hanya kegiatan yang dipilih untuk di tabel utama
+        $kegiatan_list = \App\Models\Kegiatan::whereIn('id', $kegiatan_terpilih_ids)->get();
+
+        return view('erapor.walas.kokurikuler_kegiatan', compact('role', 'user', 'is_walikelas', 'kelompok', 'semua_kegiatan', 'kegiatan_list', 'kegiatan_terpilih_ids'));
+    }
+
+    // 🌟 FUNGSI BARU UNTUK MENYIMPAN PILIHAN KEGIATAN
+    public function simpanKegiatanKelompok(Request $request, $id)
+    {
+        // Bersihkan data lama kelompok ini
+        \Illuminate\Support\Facades\DB::table('kegiatan_kelompok')->where('kelompok_id', $id)->delete();
+
+        // Simpan data baru yang diceklis
+        if ($request->has('kegiatan_ids')) {
+            $data_insert = [];
+            foreach ($request->kegiatan_ids as $keg_id) {
+                $data_insert[] = [
+                    'kelompok_id' => $id,
+                    'kegiatan_id' => $keg_id,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+            \Illuminate\Support\Facades\DB::table('kegiatan_kelompok')->insert($data_insert);
+        }
+
+        return redirect()->back()->with('success', 'Kegiatan Pilihan berhasil diperbarui!');
+    }
+    // 🌟 FUNGSI UNTUK MENGHAPUS KEGIATAN DARI KELAS
+    public function hapusKegiatanKelompok($kelompok_id, $kegiatan_id)
+    {
+        \Illuminate\Support\Facades\DB::table('kegiatan_kelompok')
+            ->where('kelompok_id', $kelompok_id)
+            ->where('kegiatan_id', $kegiatan_id)
+            ->delete();
+
+        return redirect()->back()->with('success', 'Kegiatan berhasil dihapus dari daftar pilihan kelas!');
+    }
+    // ====================================================================
+    // 🌟 HALAMAN CAPAIAN AKHIR KOKURIKULER
+    // ====================================================================
+    public function capaianAkhirKokurikuler($kelompok_id, $kegiatan_id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Ambil data Kelompok (Menggunakan Dummy sesuai struktur sebelumnya)
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru_id_asli = $user->id;
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        if ($guru) { $guru_id_asli = $guru->id; }
+
+        $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id)->first();
+        $nama_kelas_asli = $kelas_walas ? $kelas_walas->nama_kelas : 'Kelas Tidak Ditemukan';
+
+        $kelompok = (object)[
+            'id' => $kelompok_id,
+            'nama_kelompok' => $nama_kelas_asli . ' - Kelompok 1',
+            'kelas' => $nama_kelas_asli,
+            'koordinator' => $nama_user,
+        ];
+
+        // Ambil Data Kegiatan
+        $kegiatan = \App\Models\Kegiatan::findOrFail($kegiatan_id);
+
+        // Ambil Data Master Dimensi (Jika model belum ada, kita pakai static fallback dulu)
+        $dimensi_list = class_exists('\App\Models\Dimensi') 
+                        ? \App\Models\Dimensi::all() 
+                        : [(object)['nama_dimensi' => 'Beriman, Bertakwa kepada Tuhan YME, dan Berakhlak Mulia'], (object)['nama_dimensi' => 'Berkebinekaan Global'], (object)['nama_dimensi' => 'Bergotong Royong'], (object)['nama_dimensi' => 'Mandiri'], (object)['nama_dimensi' => 'Bernalar Kritis'], (object)['nama_dimensi' => 'Kreatif']];
+
+        // Ambil Data Capaian yang sudah diinput
+        $capaian_list = \App\Models\KegiatanCapaian::where('kelompok_id', $kelompok_id)
+                                                   ->where('kegiatan_id', $kegiatan_id)
+                                                   ->get();
+
+        return view('erapor.walas.kokurikuler_capaian', compact('role', 'user', 'is_walikelas', 'kelompok', 'kegiatan', 'dimensi_list', 'capaian_list'));
+    }
+
+    public function simpanCapaianAkhirKokurikuler(Request $request, $kelompok_id, $kegiatan_id)
+    {
+        $request->validate([
+            'dimensi' => 'required',
+            'capaian_akhir' => 'required',
+            'yakin' => 'required' // Wajib di-ceklis
+        ]);
+
+        \App\Models\KegiatanCapaian::create([
+            'kelompok_id' => $kelompok_id,
+            'kegiatan_id' => $kegiatan_id,
+            'dimensi' => $request->dimensi,
+            'capaian_akhir' => $request->capaian_akhir,
+        ]);
+
+        return redirect()->back()->with('success', 'Data capaian akhir berhasil ditambahkan!');
+    }
+
+    public function hapusCapaianAkhirKokurikuler($id)
+    {
+        \App\Models\KegiatanCapaian::findOrFail($id)->delete();
+        return redirect()->back()->with('success', 'Data capaian akhir berhasil dihapus!');
+    }
+
+    public function updateCapaianAkhirKokurikuler(Request $request, $id)
+    {
+        $request->validate([
+            'dimensi' => 'required',
+            'capaian_akhir' => 'required',
+            'yakin' => 'required' // Wajib di-ceklis
+        ]);
+
+        \App\Models\KegiatanCapaian::findOrFail($id)->update([
+            'dimensi' => $request->dimensi,
+            'capaian_akhir' => $request->capaian_akhir,
+        ]);
+
+        return redirect()->back()->with('success', 'Data Capaian Akhir berhasil diperbarui!');
+    }
+    // ====================================================================
+    // 🌟 HALAMAN INPUT NILAI / PREDIKAT KOKURIKULER
+    // ====================================================================
+    public function nilaiKokurikuler($kelompok_id, $kegiatan_id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Ambil Data Kelas Asli & Kelompok
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru_id_asli = $user->id;
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        if ($guru) { $guru_id_asli = $guru->id; }
+
+        $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id)->first();
+        $nama_kelas_asli = $kelas_walas ? $kelas_walas->nama_kelas : 'Kelas Tidak Ditemukan';
+
+        $kelompok = (object)[
+            'id' => $kelompok_id,
+            'nama_kelompok' => $nama_kelas_asli . ' - Kelompok 1',
+            'kelas' => $nama_kelas_asli,
+            'koordinator' => $nama_user,
+        ];
+
+        // Ambil Data Master Kegiatan
+        $kegiatan = \App\Models\Kegiatan::findOrFail($kegiatan_id);
+        
+        // Ambil Capaian Profil yang sudah diinput sebelumnya
+        $capaian_list = \App\Models\KegiatanCapaian::where('kelompok_id', $kelompok_id)->where('kegiatan_id', $kegiatan_id)->get();
+
+        // Ambil Siswa di kelas tersebut
+        $anggota_list = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas_walas->id ?? 0)->get();
+
+        // Ambil Nilai yang sudah tersimpan
+        $nilai_list = \App\Models\KegiatanNilai::where('kelompok_id', $kelompok_id)->where('kegiatan_id', $kegiatan_id)->get();
+
+        return view('erapor.walas.kokurikuler_nilai', compact('role', 'user', 'is_walikelas', 'kelompok', 'kegiatan', 'capaian_list', 'anggota_list', 'nilai_list'));
+    }
+
+    public function simpanNilaiKokurikuler(Request $request, $kelompok_id, $kegiatan_id)
+    {
+        $request->validate(['yakin' => 'required']); // Checkbox wajib dicentang
+
+        if ($request->has('predikat')) {
+            foreach ($request->predikat as $siswa_id => $val_predikat) {
+                if (!empty($val_predikat)) {
+                    \App\Models\KegiatanNilai::updateOrCreate(
+                        [
+                            'kelompok_id' => $kelompok_id,
+                            'kegiatan_id' => $kegiatan_id,
+                            'siswa_id' => $siswa_id,
+                        ],
+                        [
+                            'predikat' => $val_predikat
+                        ]
+                    );
+                }
+            }
+        }
+
+        return redirect()->back()->with('success', 'Nilai Predikat berhasil disimpan!');
+    }
+    // ====================================================================
+    // 🌟 HALAMAN DESKRIPSI (AUTO-WRITE) KOKURIKULER
+    // ====================================================================
+    public function deskripsiKokurikuler($kelompok_id, $kegiatan_id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Ambil Data Kelas Asli & Kelompok
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru_id_asli = $user->id;
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        if ($guru) { $guru_id_asli = $guru->id; }
+
+        $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id)->first();
+        $nama_kelas_asli = $kelas_walas ? $kelas_walas->nama_kelas : 'Kelas Tidak Ditemukan';
+
+        $kelompok = (object)[
+            'id' => $kelompok_id,
+            'nama_kelompok' => $nama_kelas_asli . ' - Kelompok 1',
+            'kelas' => $nama_kelas_asli,
+            'koordinator' => $nama_user,
+        ];
+
+        $kegiatan = \App\Models\Kegiatan::findOrFail($kegiatan_id);
+        $anggota_list = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas_walas->id ?? 0)->get();
+        $nilai_list = \App\Models\KegiatanNilai::where('kelompok_id', $kelompok_id)->where('kegiatan_id', $kegiatan_id)->get();
+        
+        // 🌟 AMBIL CAPAIAN AKHIR LALU GABUNGKAN JADI 1 KALIMAT
+        $capaian_list = \App\Models\KegiatanCapaian::where('kelompok_id', $kelompok_id)->where('kegiatan_id', $kegiatan_id)->get();
+        $teks_capaian = $capaian_list->pluck('capaian_akhir')->implode(' dan ');
+        if (empty($teks_capaian)) {
+            $teks_capaian = "kegiatan ini"; // Default jika guru lupa input capaian
+        }
+
+        // 🌟 LOGIKA AUTO-WRITE UNTUK TIAP SISWA
+        foreach ($anggota_list as $siswa) {
+            $nilai_siswa = $nilai_list->firstWhere('siswa_id', $siswa->id);
+            $predikat = $nilai_siswa ? $nilai_siswa->predikat : '';
+            $nama_panggilan = ucwords(strtolower($siswa->nama_lengkap ?? $siswa->nama ?? 'Siswa'));
+
+            if ($nilai_siswa && !empty($nilai_siswa->deskripsi)) {
+                // Jika sudah pernah disimpan, pakai deskripsi dari database
+                $siswa->auto_deskripsi = $nilai_siswa->deskripsi;
+            } else if ($predikat) {
+                // Jika belum disimpan tapi sudah ada predikat, GENERATE OTOMATIS!
+                $prefix = $nama_panggilan . " ";
+                if ($predikat == 'Sangat Baik') $prefix .= "sangat baik dalam ";
+                elseif ($predikat == 'Baik') $prefix .= "baik dalam ";
+                elseif ($predikat == 'Cukup') $prefix .= "cukup dalam ";
+                elseif ($predikat == 'Kurang') $prefix .= "masih perlu bimbingan dalam ";
+                else $prefix .= "telah mengikuti ";
+
+                $siswa->auto_deskripsi = $prefix . $teks_capaian . ".";
+            } else {
+                // Jika predikat belum diisi
+                $siswa->auto_deskripsi = "";
+            }
+        }
+
+        return view('erapor.walas.kokurikuler_deskripsi', compact('role', 'user', 'is_walikelas', 'kelompok', 'kegiatan', 'anggota_list'));
+    }
+
+    public function simpanDeskripsiKokurikuler(Request $request, $kelompok_id, $kegiatan_id)
+    {
+        $request->validate(['yakin' => 'required']);
+
+        if ($request->has('deskripsi')) {
+            foreach ($request->deskripsi as $siswa_id => $val_deskripsi) {
+                if (!empty($val_deskripsi)) {
+                    \App\Models\KegiatanNilai::updateOrCreate(
+                        [
+                            'kelompok_id' => $kelompok_id,
+                            'kegiatan_id' => $kegiatan_id,
+                            'siswa_id' => $siswa_id,
+                        ],
+                        [
+                            'deskripsi' => $val_deskripsi
+                        ]
+                    );
+                }
+            }
+        }
+        return redirect()->back()->with('success', 'Deskripsi Capaian berhasil disimpan!');
+    }
+    // ====================================================================
+    // 🌟 MODUL PEMBINA EKSTRAKURIKULER
+    // ====================================================================
+    public function pembinaEkskul(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        
+        // 🌟 INI DIA PENYELAMAT SIDEBAR!
+        $is_walikelas = $this->cekWaliKelas($user); 
+
+        // Jembatan Pintar (Cari ID Guru Asli)
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        $guru_id_asli = $guru ? $guru->id : $user->id;
+
+        // Tarik data Ekskul (Hanya pakai pembina_id sesuai struktur tabel asli)
+        $ekskul_list = \App\Models\Ekstrakurikuler::where('pembina_id', $guru_id_asli)->get();
+        
+        // 🌟 JIKA KOSONG (KARENA ADMIN BELUM MAPPING ID), TAMPILKAN SEMUA EKSKUL SAJA
+        if($ekskul_list->isEmpty()) {
+            $ekskul_list = \App\Models\Ekstrakurikuler::all();
+        }
+
+        // Hitung jumlah anggota untuk masing-masing ekskul
+        foreach ($ekskul_list as $ekskul) {
+            $ekskul->jumlah_anggota = \App\Models\EkstrakurikulerAnggota::where('ekstrakurikuler_id', $ekskul->id)->count();
+            
+            // Opsional: Paksa nama pembina jadi nama user yang login kalau di database kosong
+            if(empty($ekskul->pembina) && empty($ekskul->nama_pembina)) {
+                $ekskul->nama_pembina_tampil = $nama_user;
+            } else {
+                $ekskul->nama_pembina_tampil = $ekskul->pembina ?? $ekskul->nama_pembina ?? $nama_user;
+            }
+        }
+
+        return view('erapor.pembina.ekstrakurikuler', compact('role', 'user', 'is_walikelas', 'ekskul_list', 'nama_user'));
+    }
+    public function kelolaAnggotaEkskul($id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        
+        // 🌟 PENYELAMAT SIDEBAR JUGA DI HALAMAN INI
+        $is_walikelas = $this->cekWaliKelas($user); 
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+
+        $ekskul = \App\Models\Ekstrakurikuler::findOrFail($id);
+
+        // Ambil daftar anggota ekskul di-join dengan tabel siswa dan kelas
+        $anggota_list = \App\Models\EkstrakurikulerAnggota::where('ekstrakurikuler_id', $id)
+            ->join('siswas', 'ekstrakurikuler_anggotas.siswa_id', '=', 'siswas.id')
+            ->leftJoin('kelas', 'siswas.kelas_id', '=', 'kelas.id')
+            ->select('ekstrakurikuler_anggotas.*', 'siswas.nama_lengkap as nama_siswa', 'siswas.nis', 'kelas.nama_kelas')
+            ->orderBy('kelas.nama_kelas', 'asc')
+            ->orderBy('siswas.nama_lengkap', 'asc')
+            ->get();
+
+        // Jangan lupa compact 'is_walikelas' nya dikirim ke view!
+        return view('erapor.pembina.ekstrakurikuler_anggota', compact('role', 'user', 'is_walikelas', 'ekskul', 'anggota_list', 'nama_user'));
+    }
+
+    public function simpanNilaiEkskul(Request $request, $id)
+    {
+        $request->validate(['yakin' => 'required']);
+
+        // Looping data predikat dan deskripsi yang dikirim dari tabel
+        if ($request->has('predikat') && $request->has('deskripsi')) {
+            foreach ($request->predikat as $anggota_id => $val_predikat) {
+                $val_deskripsi = $request->deskripsi[$anggota_id] ?? '';
+                
+                \App\Models\EkstrakurikulerAnggota::where('id', $anggota_id)
+                    ->where('ekstrakurikuler_id', $id)
+                    ->update([
+                        'predikat' => $val_predikat,
+                        'deskripsi' => $val_deskripsi
+                    ]);
+            }
+        }
+
+        return redirect()->back()->with('success', 'Nilai dan Deskripsi Ekstrakurikuler berhasil disimpan!');
+    }
+    // ====================================================================
+    // 🌟 MODUL WALI KELAS: MAPPING EKSTRAKURIKULER
+    // ====================================================================
+    public function ekstrakurikulerWalas()
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Cari ID Asli Guru
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        $guru_id_asli = $guru ? $guru->id : $user->id;
+
+        // Cek Kelas yang diampu
+        $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id)->first();
+        
+        if (!$kelas_walas) {
+            return redirect()->back()->with('error', 'Anda belum ditugaskan sebagai wali kelas.');
+        }
+
+        // Ambil semua siswa di kelas ini
+        $anggota_list = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas_walas->id)->get();
+
+        // Ambil semua ekstrakurikuler Master dari Admin
+        $semua_ekskul = \App\Models\Ekstrakurikuler::all();
+
+        // Ambil data mapping ekskul yang sudah ada (hanya untuk siswa di kelas ini)
+        $mapping_ekskul = \App\Models\EkstrakurikulerAnggota::whereIn('siswa_id', $anggota_list->pluck('id'))->get();
+
+        // Gabungkan data: Siswa A ikut ekskul apa saja?
+        foreach ($anggota_list as $siswa) {
+            $siswa_ekskul = $mapping_ekskul->where('siswa_id', $siswa->id);
+            $siswa->ekskul_ids = $siswa_ekskul->pluck('ekstrakurikuler_id')->toArray();
+            
+            $nama_ekskul_arr = [];
+            foreach ($siswa->ekskul_ids as $eid) {
+                $ek = $semua_ekskul->firstWhere('id', $eid);
+                if ($ek) $nama_ekskul_arr[] = $ek->nama_ekskul;
+            }
+            $siswa->nama_ekskul_list = empty($nama_ekskul_arr) ? '-' : implode(', ', $nama_ekskul_arr);
+        }
+
+        return view('erapor.walas.ekstrakurikuler', compact('role', 'user', 'is_walikelas', 'kelas_walas', 'anggota_list', 'semua_ekskul'));
+    }
+
+    public function simpanMappingEkskulWalas(Request $request)
+    {
+        $siswa_id = $request->siswa_id;
+        $ekskul_ids = $request->ekskul_ids ?? []; // array ID ekskul yang dicentang
+
+        // 🌟 LOGIKA AMAN: Hapus yang tidak dicentang (tapi biarkan yang masih dicentang agar nilainya tidak hilang)
+        \App\Models\EkstrakurikulerAnggota::where('siswa_id', $siswa_id)
+            ->whereNotIn('ekstrakurikuler_id', $ekskul_ids)
+            ->delete();
+
+        // Insert mapping baru (jika belum ada)
+        foreach ($ekskul_ids as $eid) {
+            \App\Models\EkstrakurikulerAnggota::firstOrCreate([
+                'siswa_id' => $siswa_id,
+                'ekstrakurikuler_id' => $eid
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Mapping Ekstrakurikuler siswa berhasil diperbarui!');
+    }
+    // ====================================================================
+    // 🌟 MODUL WALI KELAS: DATA SISWA & BUKU INDUK SINKRON
+    // ====================================================================
+    public function walasSiswaIndex(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        $guru_id_asli = $guru ? $guru->id : $user->id;
+
+        $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id)->first();
+        
+        if (!$kelas_walas) {
+            return redirect()->back()->with('error', 'Anda belum ditugaskan sebagai wali kelas.');
+        }
+
+        // Fitur Pencarian & Pagination
+        $search = $request->input('search');
+        $query = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas_walas->id);
+
+        if (!empty($search)) {
+            $query->where(function($q) use ($search) {
+                $q->where('nama_lengkap', 'like', "%{$search}%")
+                  ->orWhere('nis', 'like', "%{$search}%");
+            });
+        }
+
+        // Tampilkan 10 data per halaman
+        $siswa_list = $query->paginate(10)->appends(['search' => $search]);
+
+        return view('erapor.walas.siswa', compact('role', 'user', 'is_walikelas', 'kelas_walas', 'siswa_list'));
+    }
+
+    public function walasSiswaSimpan(Request $request)
+    {
+        $user = auth()->user();
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        $guru_id_asli = $guru ? $guru->id : $user->id;
+        $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id)->first();
+
+        // 🌟 SIHIR LARAVEL: Ambil SEMUA data dari 10 Tab form, kecuali token
+        $data = $request->except(['_token']);
+        
+        // Sisipkan ID Kelas perwalian dan waktu pembuatan
+        $data['kelas_id'] = $kelas_walas->id ?? null;
+        $data['created_at'] = now();
+        $data['updated_at'] = now();
+
+        \Illuminate\Support\Facades\DB::table('siswas')->insert($data);
+
+        return redirect()->back()->with('success', 'Buku Induk siswa berhasil ditambahkan & disinkronkan!');
+    }
+
+    public function walasSiswaUpdate(Request $request, $id)
+    {
+        // 🌟 SIHIR LARAVEL: Ambil SEMUA data update dari 10 Tab form
+        $data = $request->except(['_token', '_method']);
+        $data['updated_at'] = now();
+
+        \Illuminate\Support\Facades\DB::table('siswas')->where('id', $id)->update($data);
+
+        return redirect()->back()->with('success', 'Buku Induk siswa berhasil diperbarui!');
+    }
+
+    public function walasSiswaHapus($id)
+    {
+        \Illuminate\Support\Facades\DB::table('siswas')->where('id', $id)->delete();
+        return redirect()->back()->with('success', 'Data siswa berhasil dihapus.');
+    }
+    public function walasSiswaGeotag(Request $request, $id)
+    {
+        // Update data latitude dan longitude siswa
+        \Illuminate\Support\Facades\DB::table('siswas')->where('id', $id)->update([
+            'latitude' => $request->latitude,
+            'longitude' => $request->longitude,
+            'updated_at' => now(),
+        ]);
+
+        return redirect()->back()->with('success', 'Titik koordinat GPS berhasil disimpan!');
+    }
+    public function walasSiswaBerkas(Request $request, $id)
+    {
+        $siswa = \Illuminate\Support\Facades\DB::table('siswas')->where('id', $id)->first();
+        if (!$siswa) {
+            return redirect()->back()->with('error', 'Siswa tidak ditemukan.');
+        }
+
+        $updateData = [];
+        $daftar_berkas = ['berkas_kk', 'berkas_akta', 'berkas_ijazah_sd', 'berkas_ijazah_smp', 'berkas_pasfoto'];
+
+        foreach ($daftar_berkas as $berkas) {
+            if ($request->hasFile($berkas)) {
+                // Simpan file ke folder storage/app/public/berkas_siswa
+                $path = $request->file($berkas)->store('berkas_siswa', 'public');
+                $updateData[$berkas] = $path;
+            }
+        }
+
+        if (!empty($updateData)) {
+            $updateData['updated_at'] = now();
+            \Illuminate\Support\Facades\DB::table('siswas')->where('id', $id)->update($updateData);
+            return redirect()->back()->with('success', 'Arsip berkas digital berhasil diupload & disimpan!');
+        }
+
+        return redirect()->back()->with('error', 'Tidak ada berkas baru yang dipilih untuk diupload.');
+    }
+    // ====================================================================
+    // 🌟 MODUL WALI KELAS: KETIDAKHADIRAN (ABSENSI)
+    // ====================================================================
+    public function walasKetidakhadiranIndex(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Cari ID Asli Guru
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        $guru_id_asli = $guru ? $guru->id : $user->id;
+
+        // Ambil kelas khusus yang diampu oleh Wali Kelas ini (mendukung pencarian jika di masa depan 1 guru pegang > 1 kelas)
+        $search = $request->input('search');
+        $query = \App\Models\Kelas::withCount('siswas')->where(function($q) use ($guru_id_asli, $user) {
+            $q->where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id);
+        });
+
+        if (!empty($search)) {
+            $query->where('nama_kelas', 'like', "%{$search}%");
+        }
+
+        $dataKelas = $query->paginate(10)->appends(['search' => $search]);
+
+        // Kalkulasi Persentase Kehadiran & Total Data Absen per Kelas
+        foreach ($dataKelas as $kelas) {
+            $siswa_ids = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas->id)->pluck('id');
+            
+            // Hitung total record absen untuk anak-anak di kelas ini
+            $total_record = \Illuminate\Support\Facades\DB::table('kehadirans')->whereIn('siswa_id', $siswa_ids)->count();
+            
+            // Hitung total record yang statusnya 'Hadir' (Bisa disesuaikan dengan status di database Abang, e.g. 'H')
+            $total_hadir = \Illuminate\Support\Facades\DB::table('kehadirans')
+                ->whereIn('siswa_id', $siswa_ids)
+                ->whereIn('status', ['Hadir', 'H', 'hadir']) 
+                ->count();
+            
+            $kelas->total_absen = $total_record;
+            $kelas->persentase = $total_record > 0 ? round(($total_hadir / $total_record) * 100) : 0;
+        }
+
+        return view('erapor.walas.ketidakhadiran.index', compact('role', 'user', 'is_walikelas', 'dataKelas'));
+    }
+    public function walasKetidakhadiranInput(Request $request, $kelas_id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        $kelas = \App\Models\Kelas::findOrFail($kelas_id);
+        
+        // Ambil tanggal dari input GET, defaultnya hari ini
+        $tanggal = $request->input('tanggal', date('Y-m-d'));
+
+        $siswas = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas_id)->get();
+
+        $kehadiranHariIni = [];
+        foreach ($siswas as $siswa) {
+            // Cek absen hari ini
+            $hadirHariIni = \Illuminate\Support\Facades\DB::table('kehadirans')
+                ->where('siswa_id', $siswa->id)
+                ->where('tanggal', $tanggal)
+                ->first();
+            $kehadiranHariIni[$siswa->id] = $hadirHariIni ? $hadirHariIni->status : 'H'; // Default Hadir
+
+            // Rekap per anak
+            $total_h = \Illuminate\Support\Facades\DB::table('kehadirans')->where('siswa_id', $siswa->id)->whereIn('status', ['Hadir', 'H', 'hadir'])->count();
+            $total_s = \Illuminate\Support\Facades\DB::table('kehadirans')->where('siswa_id', $siswa->id)->whereIn('status', ['Sakit', 'S', 'sakit'])->count();
+            $total_i = \Illuminate\Support\Facades\DB::table('kehadirans')->where('siswa_id', $siswa->id)->whereIn('status', ['Izin', 'I', 'izin'])->count();
+            $total_a = \Illuminate\Support\Facades\DB::table('kehadirans')->where('siswa_id', $siswa->id)->whereIn('status', ['Alpa', 'A', 'alpa'])->count();
+            
+            $total_semua = $total_h + $total_s + $total_i + $total_a;
+            $siswa->rekap = "H: $total_h | S: $total_s | I: $total_i | A: $total_a";
+            $siswa->persentase = $total_semua > 0 ? round(($total_h / $total_semua) * 100) : 0;
+        }
+
+        return view('erapor.walas.ketidakhadiran.input', compact('role', 'user', 'is_walikelas', 'kelas', 'siswas', 'tanggal', 'kehadiranHariIni'));
+    }
+
+    public function walasKetidakhadiranSimpan(Request $request, $kelas_id)
+    {
+        $tanggal = $request->input('tanggal');
+        $status_array = $request->input('status'); // Format: [siswa_id => status]
+
+        if($status_array) {
+            foreach ($status_array as $siswa_id => $status) {
+                // Update jika sudah ada data di tanggal tsb, Insert jika belum ada
+                \Illuminate\Support\Facades\DB::table('kehadirans')->updateOrInsert(
+                    ['siswa_id' => $siswa_id, 'tanggal' => $tanggal],
+                    ['status' => $status, 'created_at' => now(), 'updated_at' => now()]
+                );
+            }
+        }
+
+        return redirect()->route('erapor.walas.ketidakhadiran.input', ['kelas_id' => $kelas_id, 'tanggal' => $tanggal])
+                         ->with('success', 'Data absensi tanggal ' . date('d/m/Y', strtotime($tanggal)) . ' berhasil disimpan!');
+    }
+    public function walasKetidakhadiranPdf(Request $request, $kelas_id)
+    {
+        $kelas = \App\Models\Kelas::findOrFail($kelas_id);
+        
+        // Ambil bulan dan tahun dari form modal cetak
+        $bulan = $request->input('bulan', date('m'));
+        $tahun = $request->input('tahun', date('Y'));
+
+        // Hitung total hari di bulan & tahun terpilih (misal: Feb = 28/29, Jan = 31)
+        $jumlahHari = cal_days_in_month(CAL_GREGORIAN, $bulan, $tahun);
+
+        // Ambil data siswa di kelas tersebut (diurutkan sesuai abjad)
+        $siswas = \Illuminate\Support\Facades\DB::table('siswas')
+            ->where('kelas_id', $kelas_id)
+            ->orderBy('nama_lengkap', 'asc')
+            ->get();
+
+        // Ambil data absensi sebulan full untuk kelas ini
+        $kehadirans = \Illuminate\Support\Facades\DB::table('kehadirans')
+            ->whereIn('siswa_id', $siswas->pluck('id'))
+            ->whereMonth('tanggal', $bulan)
+            ->whereYear('tanggal', $tahun)
+            ->get();
+
+        // Rangkai data per siswa agar sesuai dengan kolom tabel PDF
+        foreach ($siswas as $siswa) {
+            $siswa->absen_harian = [];
+            $siswa->total_H = 0;
+            $siswa->total_S = 0;
+            $siswa->total_I = 0;
+            $siswa->total_A = 0;
+
+            for ($i = 1; $i <= $jumlahHari; $i++) {
+                $tglFormat = sprintf('%02d', $i);
+                $tanggalCari = $tahun . '-' . sprintf('%02d', $bulan) . '-' . $tglFormat;
+                
+                // Cari apakah anak ini diabsen di tanggal tersebut
+                $absen = $kehadirans->where('siswa_id', $siswa->id)->where('tanggal', $tanggalCari)->first();
+                
+                if ($absen) {
+                    $status = strtoupper(substr($absen->status, 0, 1)); // Ambil huruf depan (H/S/I/A)
+                    $siswa->absen_harian[$tglFormat] = (object)['status' => $status];
+                    
+                    // Tambah ke rekap total
+                    if ($status == 'H') $siswa->total_H++;
+                    elseif ($status == 'S') $siswa->total_S++;
+                    elseif ($status == 'I') $siswa->total_I++;
+                    elseif ($status == 'A') $siswa->total_A++;
+                } else {
+                    // Kalau belum diabsen, statusnya kosong '-'
+                    $siswa->absen_harian[$tglFormat] = (object)['status' => '-'];
+                }
+            }
+        }
+
+        // Render ke PDF (Menggunakan library DomPDF bawaan Laravel)
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.walas.ketidakhadiran.rekap-pdf', compact('kelas', 'bulan', 'tahun', 'jumlahHari', 'siswas'))
+                ->setPaper('a4', 'landscape');
+
+        // Langsung tampilkan di browser (bisa di-download/print dari sana)
+        return $pdf->stream('Rekap_Kehadiran_' . $kelas->nama_kelas . '_' . $bulan . '_' . $tahun . '.pdf');
+    }
+    // ====================================================================
+    // 🌟 MODUL WALI KELAS: CATATAN KELAS
+    // ====================================================================
+    public function walasCatatanIndex(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        $guru_id_asli = $guru ? $guru->id : $user->id;
+
+        // Ambil kelas perwalian
+        $dataKelas = \App\Models\Kelas::withCount('siswas')->where(function($q) use ($guru_id_asli, $user) {
+            $q->where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id);
+        })->paginate(10);
+
+        return view('erapor.walas.catatan.index', compact('role', 'user', 'is_walikelas', 'dataKelas'));
+    }
+
+    public function walasCatatanInput($kelas_id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        $kelas = \App\Models\Kelas::findOrFail($kelas_id);
+        
+        // Ambil data siswa di kelas tersebut
+        $siswas = \Illuminate\Support\Facades\DB::table('siswas')
+            ->where('kelas_id', $kelas_id)
+            ->orderBy('nama_lengkap', 'asc')
+            ->get();
+
+        return view('erapor.walas.catatan.input', compact('role', 'user', 'is_walikelas', 'kelas', 'siswas'));
+    }
+
+    public function walasCatatanSimpan(Request $request, $kelas_id)
+    {
+        $catatan_array = $request->input('catatan'); // Array [siswa_id => "Isi Catatan"]
+
+        if ($catatan_array) {
+            foreach ($catatan_array as $siswa_id => $isi_catatan) {
+                // Update kolom catatan_walas (Sesuaikan nama kolom dengan yang ada di database Abang)
+                \Illuminate\Support\Facades\DB::table('siswas')
+                    ->where('id', $siswa_id)
+                    ->update([
+                        'catatan_walas' => $isi_catatan, 
+                        'updated_at' => now()
+                    ]);
+            }
+        }
+
+        return redirect()->back()->with('success', 'Catatan Wali Kelas berhasil diperbarui!');
+    }
+    // ====================================================================
+    // 🌟 MODUL WALI KELAS: CETAK LEGER
+    // ====================================================================
+    public function walasLegerIndex()
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Cari ID Asli Guru
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        $guru_id_asli = $guru ? $guru->id : $user->id;
+
+        // Ambil data kelas perwalian
+        $dataKelas = \App\Models\Kelas::withCount('siswas')->where(function($q) use ($guru_id_asli, $user) {
+            $q->where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id);
+        })->paginate(10);
+
+        return view('erapor.walas.leger.index', compact('role', 'user', 'is_walikelas', 'dataKelas'));
+    }
+
+    public function walasLegerExcel($kelas_id)
+    {
+        // Fitur ditunda, kembalikan pop-up notifikasi Toast ke layar
+        return redirect()->back()->with('success', 'Fitur Export Excel akan dibuat nanti! 🚀');
+    }
+    
+    public function walasLegerDetail($kelas_id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Ambil info Kelas
+        $kelas = \App\Models\Kelas::with('walikelas')->findOrFail($kelas_id);
+
+        // Ambil Data Siswa di kelas ini
+        $siswas = \Illuminate\Support\Facades\DB::table('siswas')
+            ->where('kelas_id', $kelas_id)
+            ->get();
+
+        // 🌟 PERBAIKAN 1: Menggunakan tabel 'mata_pelajarans'
+        $mapels = \Illuminate\Support\Facades\DB::table('mata_pelajarans')->orderBy('nama_mapel', 'asc')->get();
+
+        // Looping tiap siswa untuk menghitung nilai dan rekap
+        foreach ($siswas as $siswa) {
+            $siswa->nilai_mapel = [];
+            $total_nilai = 0;
+            $jumlah_mapel_diikuti = 0;
+
+            foreach ($mapels as $mapel) {
+                // 🌟 PERBAIKAN 2: Menggunakan tabel 'penilaian_akhirs' dan kolom 'mata_pelajaran_id'
+                $nilai_db = \Illuminate\Support\Facades\DB::table('penilaian_akhirs')
+                    ->where('siswa_id', $siswa->id)
+                    ->where('mata_pelajaran_id', $mapel->id)
+                    ->first();
+                
+                $nilai_angka = $nilai_db ? $nilai_db->nilai_akhir : 0;
+                
+                $siswa->nilai_mapel[$mapel->id] = $nilai_angka > 0 ? $nilai_angka : '-';
+                
+                if ($nilai_angka > 0) {
+                    $total_nilai += $nilai_angka;
+                    $jumlah_mapel_diikuti++;
+                }
+            }
+
+            // Simpan hasil komputasi
+            $siswa->total_nilai = $total_nilai;
+            $siswa->rata_rata = $jumlah_mapel_diikuti > 0 ? round($total_nilai / $jumlah_mapel_diikuti, 2) : 0;
+        }
+
+        // ==========================================
+        // 🌟 SISTEM RANKING OTOMATIS
+        // ==========================================
+        $siswas_collection = collect($siswas)->sortByDesc('total_nilai')->values();
+
+        foreach ($siswas_collection as $index => $siswa) {
+            $siswa->ranking = $index + 1;
+        }
+
+        $siswas = $siswas_collection->sortBy('nis')->values();
+
+        return view('erapor.walas.leger.detail', compact('role', 'user', 'is_walikelas', 'kelas', 'siswas', 'mapels'));
+    }
+    public function walasLegerPdf($kelas_id)
+    {
+        // Ambil info Kelas
+        $kelas = \App\Models\Kelas::with('walikelas')->findOrFail($kelas_id);
+
+        // Ambil Data Siswa di kelas ini
+        $siswas = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas_id)->get();
+
+        // Ambil Mata Pelajaran 
+        $mapels = \Illuminate\Support\Facades\DB::table('mata_pelajarans')->orderBy('nama_mapel', 'asc')->get();
+
+        // Looping hitung nilai (Sama persis seperti detail)
+        foreach ($siswas as $siswa) {
+            $siswa->nilai_mapel = [];
+            $total_nilai = 0;
+            $jumlah_mapel_diikuti = 0;
+
+            foreach ($mapels as $mapel) {
+                $nilai_db = \Illuminate\Support\Facades\DB::table('penilaian_akhirs')
+                    ->where('siswa_id', $siswa->id)
+                    ->where('mata_pelajaran_id', $mapel->id)
+                    ->first();
+                
+                $nilai_angka = $nilai_db ? $nilai_db->nilai_akhir : 0;
+                $siswa->nilai_mapel[$mapel->id] = $nilai_angka > 0 ? $nilai_angka : '-';
+                
+                if ($nilai_angka > 0) {
+                    $total_nilai += $nilai_angka;
+                    $jumlah_mapel_diikuti++;
+                }
+            }
+            $siswa->total_nilai = $total_nilai;
+            $siswa->rata_rata = $jumlah_mapel_diikuti > 0 ? round($total_nilai / $jumlah_mapel_diikuti, 2) : 0;
+        }
+
+        // Urutkan untuk Ranking
+        $siswas_collection = collect($siswas)->sortByDesc('total_nilai')->values();
+        foreach ($siswas_collection as $index => $siswa) {
+            $siswa->ranking = $index + 1;
+        }
+        
+        // Kembalikan ke urutan Abjad
+        $siswas = $siswas_collection->sortBy('nis')->values();
+
+        // Render PDF dengan DOMPDF (Format A4 Landscape)
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.walas.leger.pdf', compact('kelas', 'siswas', 'mapels'))
+                ->setPaper('a4', 'landscape');
+
+        return $pdf->stream('Leger_Nilai_Kelas_' . $kelas->nama_kelas . '.pdf');
+    }
 }
