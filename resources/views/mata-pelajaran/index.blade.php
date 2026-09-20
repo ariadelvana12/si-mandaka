@@ -281,7 +281,7 @@
         </div>
     </div>
 
-    <!-- MODAL TABS URUTAN MASSAL -->
+   <!-- MODAL TABS URUTAN MASSAL -->
     <div id="modal-urutan" class="fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300">
         <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onclick="closeModal('modal-urutan')"></div>
         <div class="flex items-center justify-center min-h-screen px-4 py-10 text-center sm:p-0">
@@ -302,9 +302,12 @@
                     </div>
 
                     <div class="px-4 py-5 sm:p-6 space-y-4 overflow-y-auto custom-scrollbar bg-gray-50/50">
+                        
+                        <!-- TAB KELAS X -->
                         <div id="tab-content-x" class="tab-pane block">
                             <div class="space-y-2">
-                                @foreach($mataPelajarans as $mapel)
+                                <!-- 🌟 PERBAIKAN: Gunakan $mapelUrutan agar semua data yang di-mapping keluar -->
+                                @forelse($mapelUrutan as $mapel)
                                 <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
                                     <div><h4 class="font-bold text-gray-800 text-sm">{{ $mapel->nama_mapel }}</h4></div>
                                     <div class="flex items-center gap-2">
@@ -312,13 +315,17 @@
                                         <input type="number" name="urutan_x[{{ $mapel->id }}]" value="{{ $mapel->urutan_x }}" class="w-16 px-2 py-1.5 bg-gray-50 border border-gray-300 rounded-md text-center font-bold text-blue-700 focus:bg-white focus:border-blue-500 outline-none">
                                     </div>
                                 </div>
-                                @endforeach
+                                @empty
+                                <div class="text-center py-4 text-sm font-bold text-gray-400">Belum ada mapel yang di-mapping ke kelas.</div>
+                                @endforelse
                             </div>
                         </div>
                         
+                        <!-- TAB KELAS XI -->
                         <div id="tab-content-xi" class="tab-pane hidden">
                             <div class="space-y-2">
-                                @foreach($mataPelajarans as $mapel)
+                                <!-- 🌟 PERBAIKAN: Gunakan $mapelUrutan -->
+                                @forelse($mapelUrutan as $mapel)
                                 <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
                                     <div><h4 class="font-bold text-gray-800 text-sm">{{ $mapel->nama_mapel }}</h4></div>
                                     <div class="flex items-center gap-2">
@@ -326,13 +333,17 @@
                                         <input type="number" name="urutan_xi[{{ $mapel->id }}]" value="{{ $mapel->urutan_xi }}" class="w-16 px-2 py-1.5 bg-gray-50 border border-gray-300 rounded-md text-center font-bold text-emerald-700 focus:bg-white focus:border-emerald-500 outline-none">
                                     </div>
                                 </div>
-                                @endforeach
+                                @empty
+                                <div class="text-center py-4 text-sm font-bold text-gray-400">Belum ada mapel yang di-mapping ke kelas.</div>
+                                @endforelse
                             </div>
                         </div>
 
+                        <!-- TAB KELAS XII -->
                         <div id="tab-content-xii" class="tab-pane hidden">
                             <div class="space-y-2">
-                                @foreach($mataPelajarans as $mapel)
+                                <!-- 🌟 PERBAIKAN: Gunakan $mapelUrutan -->
+                                @forelse($mapelUrutan as $mapel)
                                 <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
                                     <div><h4 class="font-bold text-gray-800 text-sm">{{ $mapel->nama_mapel }}</h4></div>
                                     <div class="flex items-center gap-2">
@@ -340,7 +351,9 @@
                                         <input type="number" name="urutan_xii[{{ $mapel->id }}]" value="{{ $mapel->urutan_xii }}" class="w-16 px-2 py-1.5 bg-gray-50 border border-gray-300 rounded-md text-center font-bold text-purple-700 focus:bg-white focus:border-purple-500 outline-none">
                                     </div>
                                 </div>
-                                @endforeach
+                                @empty
+                                <div class="text-center py-4 text-sm font-bold text-gray-400">Belum ada mapel yang di-mapping ke kelas.</div>
+                                @endforelse
                             </div>
                         </div>
                     </div>

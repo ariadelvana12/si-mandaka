@@ -8,7 +8,6 @@
     <p class="text-sm text-gray-500 mt-1">Kelola capaian dan tujuan pembelajaran siswa berdasarkan mata pelajaran.</p>
 </div>
 
-<!-- Pesan Sukses -->
 @if(session('success'))
 <div class="mb-4 px-4 py-3 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl font-medium text-sm flex items-center gap-2">
     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
@@ -16,7 +15,6 @@
 </div>
 @endif
 
-<!-- Tabel Data -->
 <div class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
     <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
         <div class="flex items-center gap-2">
@@ -56,12 +54,15 @@
                 @php $no = 1; @endphp
                 @foreach($mapels as $mapel)
                     
-                    {{-- Jika relasi kelasnya ada banyak (Collection), kita jejerkan ke bawah persis seperti di video --}}
+                    {{-- Jika relasi kelasnya ada banyak (Collection) --}}
                     @if($mapel->kelas instanceof \Illuminate\Support\Collection || is_array($mapel->kelas))
                         @foreach($mapel->kelas as $kelas)
                             @php
                                 $jumlah_tujuan = $tujuan_list->where('mata_pelajaran_id', $mapel->id)->where('kelas_id', $kelas->id)->count();
                                 $data_tujuan = $tujuan_list->where('mata_pelajaran_id', $mapel->id)->where('kelas_id', $kelas->id)->values();
+                                // 🌟 PROTEKSI KARAKTER SPESIAL (' ATAU ")
+                                $safe_mapel_name = htmlspecialchars($mapel->nama_mapel ?? $mapel->nama_pelajaran ?? 'Tanpa Nama', ENT_QUOTES);
+                                $safe_kelas_name = htmlspecialchars($kelas->nama_kelas, ENT_QUOTES);
                             @endphp
                             <tr class="hover:bg-gray-50/50 transition-colors">
                                 <td class="px-6 py-4 text-sm text-gray-500 text-center font-medium">{{ $no++ }}</td>
@@ -70,7 +71,7 @@
                                 <td class="px-6 py-4 text-sm text-gray-500 capitalize">{{ $user->nama_lengkap ?? $user->name }}</td>
                                 <td class="px-6 py-4 text-center">
                                     <button type="button" 
-                                        onclick="bukaModal('{{ $mapel->id }}', '{{ $kelas->id }}', '{{ $mapel->nama_mapel ?? $mapel->nama_pelajaran }}', '{{ $kelas->nama_kelas }}', {{ json_encode($data_tujuan) }})" 
+                                        onclick='bukaModal("{{ $mapel->id }}", "{{ $kelas->id }}", "{{ $safe_mapel_name }}", "{{ $safe_kelas_name }}", @json($data_tujuan))' 
                                         class="inline-flex items-center justify-center px-4 py-1.5 bg-white border border-gray-300 rounded-full text-xs font-bold text-gray-700 hover:bg-gray-50 hover:border-emerald-400 hover:text-emerald-600 transition-all shadow-sm">
                                         {{ $jumlah_tujuan }} Tujuan
                                     </button>
@@ -85,6 +86,10 @@
                             $nama_kelas = $mapel->kelas->nama_kelas ?? 'Tanpa Kelas';
                             $jumlah_tujuan = $tujuan_list->where('mata_pelajaran_id', $mapel->id)->where('kelas_id', $kelas_id)->count();
                             $data_tujuan = $tujuan_list->where('mata_pelajaran_id', $mapel->id)->where('kelas_id', $kelas_id)->values();
+                            
+                            // 🌟 PROTEKSI KARAKTER SPESIAL (' ATAU ")
+                            $safe_mapel_name = htmlspecialchars($mapel->nama_mapel ?? $mapel->nama_pelajaran ?? 'Tanpa Nama', ENT_QUOTES);
+                            $safe_kelas_name = htmlspecialchars($nama_kelas, ENT_QUOTES);
                         @endphp
                         <tr class="hover:bg-gray-50/50 transition-colors">
                             <td class="px-6 py-4 text-sm text-gray-500 text-center font-medium">{{ $no++ }}</td>
@@ -93,7 +98,7 @@
                             <td class="px-6 py-4 text-sm text-gray-500 capitalize">{{ $user->nama_lengkap ?? $user->name }}</td>
                             <td class="px-6 py-4 text-center">
                                 <button type="button" 
-                                    onclick="bukaModal('{{ $mapel->id }}', '{{ $kelas_id }}', '{{ $mapel->nama_mapel ?? $mapel->nama_pelajaran }}', '{{ $nama_kelas }}', {{ json_encode($data_tujuan) }})" 
+                                    onclick='bukaModal("{{ $mapel->id }}", "{{ $kelas_id }}", "{{ $safe_mapel_name }}", "{{ $safe_kelas_name }}", @json($data_tujuan))' 
                                     class="inline-flex items-center justify-center px-4 py-1.5 bg-white border border-gray-300 rounded-full text-xs font-bold text-gray-700 hover:bg-gray-50 hover:border-emerald-400 hover:text-emerald-600 transition-all shadow-sm">
                                     {{ $jumlah_tujuan }} Tujuan
                                 </button>
@@ -106,13 +111,9 @@
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- 🌟 MODAL POPUP TUJUAN PEMBELAJARAN (Sesuai Video) -->
-<!-- ========================================== -->
 <div id="modal-tujuan" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] hidden flex items-center justify-center transition-opacity">
     <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] transform scale-95 transition-transform" id="modal-content">
         
-        <!-- Header Modal -->
         <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
             <div>
                 <h3 class="text-lg font-bold text-gray-900">Tujuan Pembelajaran</h3>
@@ -123,17 +124,14 @@
             </button>
         </div>
 
-        <!-- Body Modal (Form) -->
         <form action="{{ route('erapor.simpan_tujuan') }}" method="POST" class="flex flex-col flex-1 overflow-hidden">
             @csrf
             <input type="hidden" name="mata_pelajaran_id" id="input-mapel-id">
             <input type="hidden" name="kelas_id" id="input-kelas-id">
 
             <div class="p-6 flex-1 overflow-y-auto bg-white custom-scrollbar space-y-4" id="container-tujuan">
-                <!-- Baris Input akan di-generate otomatis oleh Javascript di sini -->
-            </div>
+                </div>
 
-            <!-- Tombol Aksi di Bawah -->
             <div class="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-between items-center">
                 <div class="flex gap-2">
                     <button type="button" onclick="tambahBarisTujuan()" class="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold shadow-sm hover:bg-indigo-700 transition-colors">
@@ -158,9 +156,6 @@
     </div>
 </div>
 
-<!-- ========================================== -->
-<!-- 🌟 JAVASCRIPT LOGIC UNTUK MODAL & INPUT DINAMIS -->
-<!-- ========================================== -->
 <script>
     const modal = document.getElementById('modal-tujuan');
     const modalContent = document.getElementById('modal-content');
@@ -170,11 +165,14 @@
     function bukaModal(mapelId, kelasId, namaMapel, namaKelas, dataTujuan) {
         document.getElementById('input-mapel-id').value = mapelId;
         document.getElementById('input-kelas-id').value = kelasId;
-        document.getElementById('modal-subtitle').innerText = namaMapel + " - " + namaKelas;
+        // Gunakan decode untuk mengembalikan karakter yang di-escape
+        const d_mapel = Object.assign(document.createElement('textarea'), {innerHTML: namaMapel}).value;
+        const d_kelas = Object.assign(document.createElement('textarea'), {innerHTML: namaKelas}).value;
+        document.getElementById('modal-subtitle').innerText = d_mapel + " - " + d_kelas;
         
         containerTujuan.innerHTML = ''; // Bersihkan kontainer
 
-        if(dataTujuan.length > 0) {
+        if(dataTujuan && dataTujuan.length > 0) {
             // Jika sudah ada data, render datanya
             dataTujuan.forEach(tujuan => {
                 tambahBarisTujuan(tujuan.deskripsi, tujuan.is_active);
@@ -197,15 +195,18 @@
 
     // Fungsi Tambah Baris Input (Add Item)
     function tambahBarisTujuan(deskripsi = '', isActive = true) {
+        // Proteksi escape untuk textarea
+        const escapedDeskripsi = deskripsi.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        
         const div = document.createElement('div');
         div.className = "flex gap-4 items-start group animate-fade-in";
         
-        const statusAktif = isActive ? 'selected' : '';
-        const statusNonAktif = !isActive ? 'selected' : '';
+        const statusAktif = (isActive === true || isActive === 1 || isActive === '1') ? 'selected' : '';
+        const statusNonAktif = (isActive === false || isActive === 0 || isActive === '0') ? 'selected' : '';
 
         div.innerHTML = `
             <div class="flex-1">
-                <textarea name="deskripsi[]" rows="2" class="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-y transition-all" placeholder="Masukkan deskripsi tujuan pembelajaran...">${deskripsi}</textarea>
+                <textarea name="deskripsi[]" rows="2" class="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-y transition-all" placeholder="Masukkan deskripsi tujuan pembelajaran...">${escapedDeskripsi}</textarea>
             </div>
             <div class="w-32 shrink-0">
                 <select name="status[]" class="w-full border border-gray-300 rounded-lg text-sm px-3 py-2.5 focus:ring-2 focus:ring-indigo-500 outline-none bg-white">

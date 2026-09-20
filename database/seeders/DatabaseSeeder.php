@@ -2,24 +2,33 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use App\Models\User;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database.
+     *
+     * @return void
      */
-    public function run(): void
+    public function run()
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Membuat Akun Admin Utama Si-Mandaka & E-Rapor
+        User::create([
+            'name' => 'Mohammad Aria Delvana',
+            'email' => '15210292@simandaka.app',
+            'password' => Hash::make('password123'), // Passwordnya: password123
+            
+            // PENTING: Sesuaikan dengan tipe kolom role Abang!
+            // Jika kolom role di database tipenya string biasa:
+            'role' => 'admin', 
+            
+            // TAPI, Jika kolom role di database tipenya JSON / Array, gunakan yang bawah ini (hapus tanda // nya, dan matikan yang atas):
+            // 'role' => json_encode(['admin']), 
         ]);
+
+        $this->command->info('Akun Admin berhasil dibuat dari awal, Kapten!');
     }
 }

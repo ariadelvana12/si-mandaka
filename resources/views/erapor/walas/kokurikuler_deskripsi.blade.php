@@ -83,12 +83,15 @@
             </tbody>
         </table>
         
-        <div class="px-6 py-4 bg-gray-50 flex items-center justify-between border-t border-gray-100">
-            <div class="flex items-center gap-2">
-                <input type="checkbox" name="yakin" id="yakin" required class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
-                <label for="yakin" class="text-sm font-semibold text-gray-700 cursor-pointer">Saya yakin sudah mengisi dengan benar</label>
-            </div>
-            <button type="submit" class="px-6 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-bold shadow-sm hover:bg-blue-700 transition-colors">Simpan Perubahan</button>
+      <div class="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end items-center gap-4">
+            <!-- 🌟 CHECKBOX WAJIB AGAR LOLOS VALIDASI CONTROLLER -->
+            <label class="flex items-center gap-2 text-sm font-bold text-gray-700 cursor-pointer">
+                <input type="checkbox" name="yakin" value="1" required class="w-4 h-4 text-emerald-600 border-gray-300 rounded focus:ring-emerald-500">
+                Saya yakin data sudah benar
+            </label>
+            <button type="submit" class="px-6 py-2.5 bg-emerald-600 text-white rounded-lg text-sm font-bold shadow-sm hover:bg-emerald-700 transition-colors">
+                Simpan Deskripsi
+            </button>
         </div>
     </div>
 </form>

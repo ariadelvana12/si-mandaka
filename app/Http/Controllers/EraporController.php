@@ -211,20 +211,18 @@ class EraporController extends Controller
         return view('erapor.mata_pelajaran', compact('role', 'is_walikelas', 'mapel', 'guruDict'));
     }
 
-    // Tampilkan Halaman Data Ekstrakurikuler
+   // Tampilkan Halaman Data Ekstrakurikuler (ADMIN)
     public function dataEkstrakurikuler(Request $request)
     {
         $user = auth()->user();
         $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
         $role = strtolower($roleArr[0] ?? '');
-        $is_walikelas = $this->cekWaliKelas($user);
+        $is_walikelas = method_exists($this, 'cekWaliKelas') ? $this->cekWaliKelas($user) : false;
 
-        if ($role != 'admin') {
-            return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
-        }
+        if ($role != 'admin') return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
 
         $guru = \App\Models\User::where('role', 'like', '%Guru%')->orderBy('name', 'asc')->get();
-        $query = \App\Models\Ekstrakurikuler::withCount('siswas')->with('pembina');
+        $query = \App\Models\Ekstrakurikuler::with('pembina');
 
         if ($request->has('search') && $request->search != '') {
             $search = $request->search;
@@ -236,9 +234,15 @@ class EraporController extends Controller
 
         $ekskul = $query->orderBy('created_at', 'desc')->paginate(10)->appends($request->all());
 
+        // 🌟 SINKRONISASI ADMIN: Hitung jumlah anggota dari tabel aslinya
+        foreach($ekskul as $e) {
+            $e->siswas_count = \App\Models\EkstrakurikulerAnggota::where('ekstrakurikuler_id', $e->id)->count();
+        }
+
         return view('erapor.ekstrakurikuler', compact('role', 'is_walikelas', 'ekskul', 'guru'));
     }
 
+    
     public function storeEkstrakurikuler(Request $request)
     {
         $user = auth()->user();
@@ -282,18 +286,20 @@ class EraporController extends Controller
         return redirect()->back()->with('success', 'Data Ekstrakurikuler berhasil dihapus!');
     }
 
-    public function mappingEkstrakurikuler($id)
+   public function mappingEkstrakurikuler($id)
     {
         $user = auth()->user();
         $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
         $role = strtolower($roleArr[0] ?? '');
-        $is_walikelas = $this->cekWaliKelas($user);
+        $is_walikelas = method_exists($this, 'cekWaliKelas') ? $this->cekWaliKelas($user) : false;
 
         if ($role != 'admin') return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
 
-        $ekskul = \App\Models\Ekstrakurikuler::with('siswas')->findOrFail($id);
+        $ekskul = \App\Models\Ekstrakurikuler::findOrFail($id);
         $siswas = \App\Models\Siswa::with('kelas')->orderBy('kelas_id')->orderBy('nama_lengkap')->get();
-        $anggota_ids = $ekskul->siswas->pluck('id')->toArray();
+        
+        // 🌟 SINKRONISASI ADMIN: Tarik anggota dari EkstrakurikulerAnggota
+        $anggota_ids = \App\Models\EkstrakurikulerAnggota::where('ekstrakurikuler_id', $id)->pluck('siswa_id')->toArray();
 
         return view('erapor.mapping_ekskul', compact('role', 'is_walikelas', 'ekskul', 'siswas', 'anggota_ids'));
     }
@@ -301,9 +307,22 @@ class EraporController extends Controller
     public function storeMappingEkstrakurikuler(Request $request, $id)
     {
         $ekskul = \App\Models\Ekstrakurikuler::findOrFail($id);
-        $ekskul->siswas()->sync($request->siswa_ids ?? []);
+        $siswa_ids = $request->siswa_ids ?? [];
 
-        return redirect()->route('erapor.ekstrakurikuler')->with('success', 'Anggota Ekstrakurikuler ' . $ekskul->nama_ekskul . ' berhasil diperbarui!');
+        // 🌟 SINKRONISASI ADMIN: Hapus yang dicopot Admin (TANPA mereset Predikat/Deskripsi siswa yang masih dicentang)
+        \App\Models\EkstrakurikulerAnggota::where('ekstrakurikuler_id', $id)
+            ->whereNotIn('siswa_id', $siswa_ids)
+            ->delete();
+
+        // 🌟 Insert siswa baru yang ditambahkan Admin
+        foreach ($siswa_ids as $sid) {
+            \App\Models\EkstrakurikulerAnggota::firstOrCreate([
+                'ekstrakurikuler_id' => $id,
+                'siswa_id' => $sid
+            ]);
+        }
+
+        return redirect()->route('erapor.ekstrakurikuler')->with('success', 'Anggota Ekstrakurikuler ' . $ekskul->nama_ekskul . ' berhasil disinkronkan!');
     }
 
     public function dataKelas(Request $request)
@@ -1091,13 +1110,14 @@ class EraporController extends Controller
 
         return view('erapor.penilaian_akhir', compact('role', 'is_walikelas', 'mapels', 'tujuan_list', 'nilai_list', 'user'));
     }
-    public function simpanNilaiAkhir(Request $request)
+   public function simpanNilaiAkhir(Request $request)
     {
         $user = auth()->user();
         $mapel_id = $request->mapel_id;
         $kelas_id = $request->kelas_id;
+        
+        $batas_kktp = $request->batas_kktp ?? 75;
 
-        // Cari ID guru asli
         $nama_user = $user->nama_lengkap ?? $user->name ?? '';
         $guru_id_asli = $user->id;
         if (!empty($nama_user)) {
@@ -1105,10 +1125,33 @@ class EraporController extends Controller
             if ($guru) { $guru_id_asli = $guru->id; }
         }
 
-        // Simpan setiap nilai yang diinput ke database
+        // 🌟 PERBAIKAN UTAMA: Gunakan $user->id untuk menarik Tujuan Pembelajaran
+        // agar selaras dengan fungsi simpanTujuanPembelajaran
+        $kumpulan_tp = \App\Models\TujuanPembelajaran::where('mata_pelajaran_id', $mapel_id)
+                        ->where('kelas_id', $kelas_id)
+                        ->where('guru_id', $user->id) 
+                        ->pluck('deskripsi')
+                        ->implode(', ');
+                        
+        if (empty($kumpulan_tp)) { 
+            $kumpulan_tp = "materi pembelajaran yang telah diajarkan"; 
+        }
+
         if ($request->has('nilai_angka')) {
             foreach ($request->nilai_angka as $siswa_id => $nilai) {
                 if ($nilai !== null && $nilai !== '') {
+                    
+                    $narasi = "";
+                    $nilai_angka = (int) $nilai;
+                    
+                    if ($nilai_angka < $batas_kktp) {
+                        $narasi = "Menunjukkan penguasaan yang kurang dalam " . $kumpulan_tp . ". Perlu pendampingan lebih lanjut.";
+                    } else if ($nilai_angka == $batas_kktp) {
+                        $narasi = "Menunjukkan penguasaan yang cukup dalam " . $kumpulan_tp . ".";
+                    } else {
+                        $narasi = "Menunjukkan penguasaan yang baik dalam " . $kumpulan_tp . ".";
+                    }
+
                     \App\Models\PenilaianAkhir::updateOrCreate(
                         [
                             'guru_id' => $guru_id_asli,
@@ -1117,15 +1160,17 @@ class EraporController extends Controller
                             'siswa_id' => $siswa_id,
                         ],
                         [
-                            'nilai_akhir' => $nilai,
+                            'nilai_akhir' => $nilai_angka,
+                            'deskripsi_tercapai' => $narasi, 
                         ]
                     );
                 }
             }
         }
 
-        return redirect()->back()->with('success', 'Nilai angka berhasil disimpan sementara!');
+        return redirect()->back()->with('success', 'Nilai Angka dan Capaian Kompetensi berhasil disimpan permanen ke Rapor!');
     }
+
     // ====================================================================
     // 🌟 MODUL WALI KELAS: KOKURIKULER (P5)
     // ====================================================================
@@ -1447,14 +1492,14 @@ class EraporController extends Controller
         $anggota_list = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas_walas->id ?? 0)->get();
         $nilai_list = \App\Models\KegiatanNilai::where('kelompok_id', $kelompok_id)->where('kegiatan_id', $kegiatan_id)->get();
         
-        // 🌟 AMBIL CAPAIAN AKHIR LALU GABUNGKAN JADI 1 KALIMAT
+        // AMBIL CAPAIAN AKHIR LALU GABUNGKAN
         $capaian_list = \App\Models\KegiatanCapaian::where('kelompok_id', $kelompok_id)->where('kegiatan_id', $kegiatan_id)->get();
         $teks_capaian = $capaian_list->pluck('capaian_akhir')->implode(' dan ');
         if (empty($teks_capaian)) {
             $teks_capaian = "kegiatan ini"; // Default jika guru lupa input capaian
         }
 
-        // 🌟 LOGIKA AUTO-WRITE UNTUK TIAP SISWA
+        // 🌟 LOGIKA AUTO-WRITE UNTUK TIAP SISWA (Sesuai Rumus Baru)
         foreach ($anggota_list as $siswa) {
             $nilai_siswa = $nilai_list->firstWhere('siswa_id', $siswa->id);
             $predikat = $nilai_siswa ? $nilai_siswa->predikat : '';
@@ -1464,47 +1509,58 @@ class EraporController extends Controller
                 // Jika sudah pernah disimpan, pakai deskripsi dari database
                 $siswa->auto_deskripsi = $nilai_siswa->deskripsi;
             } else if ($predikat) {
-                // Jika belum disimpan tapi sudah ada predikat, GENERATE OTOMATIS!
-                $prefix = $nama_panggilan . " ";
-                if ($predikat == 'Sangat Baik') $prefix .= "sangat baik dalam ";
-                elseif ($predikat == 'Baik') $prefix .= "baik dalam ";
-                elseif ($predikat == 'Cukup') $prefix .= "cukup dalam ";
-                elseif ($predikat == 'Kurang') $prefix .= "masih perlu bimbingan dalam ";
-                else $prefix .= "telah mengikuti ";
-
-                $siswa->auto_deskripsi = $prefix . $teks_capaian . ".";
+                // 🌟 JIKA BELUM DISIMPAN, GENERATE OTOMATIS SESUAI RUMUS
+                $teks_predikat = strtolower($predikat); // sangat baik, baik, cukup
+                if ($teks_predikat == 'kurang') {
+                    $teks_predikat = 'masih perlu bimbingan';
+                }
+                
+                // Rumus: "Dalam kegiatan {Nama Kegiatan}, {Nama Siswa} {Predikat} dalam melaksanakan {Capaian Akhir}."
+                $siswa->auto_deskripsi = "Dalam kegiatan " . $kegiatan->nama_kegiatan . ", " . $nama_panggilan . " " . $teks_predikat . " dalam melaksanakan " . $teks_capaian . ".";
             } else {
                 // Jika predikat belum diisi
-                $siswa->auto_deskripsi = "";
+                $siswa->auto_deskripsi = "Siswa ini belum diberi Predikat Nilai.";
             }
         }
 
         return view('erapor.walas.kokurikuler_deskripsi', compact('role', 'user', 'is_walikelas', 'kelompok', 'kegiatan', 'anggota_list'));
     }
 
-    public function simpanDeskripsiKokurikuler(Request $request, $kelompok_id, $kegiatan_id)
+   public function simpanDeskripsiKokurikuler(Request $request, $kelompok_id, $kegiatan_id)
     {
         $request->validate(['yakin' => 'required']);
 
         if ($request->has('deskripsi')) {
             foreach ($request->deskripsi as $siswa_id => $val_deskripsi) {
                 if (!empty($val_deskripsi)) {
-                    \App\Models\KegiatanNilai::updateOrCreate(
-                        [
-                            'kelompok_id' => $kelompok_id,
-                            'kegiatan_id' => $kegiatan_id,
-                            'siswa_id' => $siswa_id,
-                        ],
-                        [
-                            'deskripsi' => $val_deskripsi
-                        ]
-                    );
+                    
+                    // 🌟 BYPASS MASS ASSIGNMENT (JAMINAN 1000% TERSIMPAN KE DATABASE)
+                    $nilai = \App\Models\KegiatanNilai::where('kelompok_id', $kelompok_id)
+                                ->where('kegiatan_id', $kegiatan_id)
+                                ->where('siswa_id', $siswa_id)
+                                ->first();
+
+                    if ($nilai) {
+                        // Jika data sudah ada, paksakan update deskripsi
+                        $nilai->deskripsi = $val_deskripsi;
+                        $nilai->save();
+                    } else {
+                        // Jika data belum ada, buat baru
+                        $baru = new \App\Models\KegiatanNilai();
+                        $baru->kelompok_id = $kelompok_id;
+                        $baru->kegiatan_id = $kegiatan_id;
+                        $baru->siswa_id    = $siswa_id;
+                        $baru->deskripsi   = $val_deskripsi;
+                        $baru->save();
+                    }
+
                 }
             }
         }
-        return redirect()->back()->with('success', 'Deskripsi Capaian berhasil disimpan!');
+        
+        return redirect()->back()->with('success', 'Deskripsi Capaian berhasil disimpan permanen ke Database!');
     }
-    // ====================================================================
+  // ====================================================================
     // 🌟 MODUL PEMBINA EKSTRAKURIKULER
     // ====================================================================
     public function pembinaEkskul(Request $request)
@@ -1512,67 +1568,50 @@ class EraporController extends Controller
         $user = auth()->user();
         $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
         $role = strtolower($roleArr[0] ?? '');
-        
-        // 🌟 INI DIA PENYELAMAT SIDEBAR!
-        $is_walikelas = $this->cekWaliKelas($user); 
-
-        // Jembatan Pintar (Cari ID Guru Asli)
+        $is_walikelas = method_exists($this, 'cekWaliKelas') ? $this->cekWaliKelas($user) : false; 
         $nama_user = $user->nama_lengkap ?? $user->name ?? '';
-        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
-        $guru_id_asli = $guru ? $guru->id : $user->id;
 
-        // Tarik data Ekskul (Hanya pakai pembina_id sesuai struktur tabel asli)
-        $ekskul_list = \App\Models\Ekstrakurikuler::where('pembina_id', $guru_id_asli)->get();
+        // 🌟 KUNCI SINKRONISASI: Admin memilih guru dari tabel 'users' saat membuat ekskul, 
+        // Jadi kita mencari ekskul berdasarkan ID User ($user->id), BUKAN ID Guru!
+        $ekskul_list = \App\Models\Ekstrakurikuler::where('pembina_id', $user->id)->get();
         
-        // 🌟 JIKA KOSONG (KARENA ADMIN BELUM MAPPING ID), TAMPILKAN SEMUA EKSKUL SAJA
-        if($ekskul_list->isEmpty()) {
-            $ekskul_list = \App\Models\Ekstrakurikuler::all();
-        }
-
-        // Hitung jumlah anggota untuk masing-masing ekskul
         foreach ($ekskul_list as $ekskul) {
+            // Hitung anggota langsung dari tabel pusat
             $ekskul->jumlah_anggota = \App\Models\EkstrakurikulerAnggota::where('ekstrakurikuler_id', $ekskul->id)->count();
-            
-            // Opsional: Paksa nama pembina jadi nama user yang login kalau di database kosong
-            if(empty($ekskul->pembina) && empty($ekskul->nama_pembina)) {
-                $ekskul->nama_pembina_tampil = $nama_user;
-            } else {
-                $ekskul->nama_pembina_tampil = $ekskul->pembina ?? $ekskul->nama_pembina ?? $nama_user;
-            }
+            $ekskul->nama_pembina_tampil = $nama_user;
         }
 
         return view('erapor.pembina.ekstrakurikuler', compact('role', 'user', 'is_walikelas', 'ekskul_list', 'nama_user'));
     }
+
     public function kelolaAnggotaEkskul($id)
     {
         $user = auth()->user();
         $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
         $role = strtolower($roleArr[0] ?? '');
-        
-        // 🌟 PENYELAMAT SIDEBAR JUGA DI HALAMAN INI
         $is_walikelas = $this->cekWaliKelas($user); 
         $nama_user = $user->nama_lengkap ?? $user->name ?? '';
 
         $ekskul = \App\Models\Ekstrakurikuler::findOrFail($id);
 
-        // Ambil daftar anggota ekskul di-join dengan tabel siswa dan kelas
         $anggota_list = \App\Models\EkstrakurikulerAnggota::where('ekstrakurikuler_id', $id)
             ->join('siswas', 'ekstrakurikuler_anggotas.siswa_id', '=', 'siswas.id')
             ->leftJoin('kelas', 'siswas.kelas_id', '=', 'kelas.id')
-            ->select('ekstrakurikuler_anggotas.*', 'siswas.nama_lengkap as nama_siswa', 'siswas.nis', 'kelas.nama_kelas')
+            ->select('ekstrakurikuler_anggotas.*', 'siswas.nama_lengkap as nama_siswa', 'siswas.nis', 'kelas.nama_kelas', 'siswas.id as id_siswa_asli')
             ->orderBy('kelas.nama_kelas', 'asc')
             ->orderBy('siswas.nama_lengkap', 'asc')
             ->get();
 
-        // Jangan lupa compact 'is_walikelas' nya dikirim ke view!
-        return view('erapor.pembina.ekstrakurikuler_anggota', compact('role', 'user', 'is_walikelas', 'ekskul', 'anggota_list', 'nama_user'));
+        $anggota_ids = $anggota_list->pluck('siswa_id')->toArray();
+
+        return view('erapor.pembina.ekstrakurikuler_anggota', compact('role', 'user', 'is_walikelas', 'ekskul', 'anggota_list', 'nama_user', 'anggota_ids'));
     }
 
     public function simpanNilaiEkskul(Request $request, $id)
     {
         $request->validate(['yakin' => 'required']);
 
-        // Looping data predikat dan deskripsi yang dikirim dari tabel
+        // Kembalikan menggunakan input "deskripsi" dari view blade
         if ($request->has('predikat') && $request->has('deskripsi')) {
             foreach ($request->predikat as $anggota_id => $val_predikat) {
                 $val_deskripsi = $request->deskripsi[$anggota_id] ?? '';
@@ -1588,6 +1627,8 @@ class EraporController extends Controller
 
         return redirect()->back()->with('success', 'Nilai dan Deskripsi Ekstrakurikuler berhasil disimpan!');
     }
+
+
     // ====================================================================
     // 🌟 MODUL WALI KELAS: MAPPING EKSTRAKURIKULER
     // ====================================================================
@@ -1598,28 +1639,21 @@ class EraporController extends Controller
         $role = strtolower($roleArr[0] ?? '');
         $is_walikelas = $this->cekWaliKelas($user);
 
-        // Cari ID Asli Guru
         $nama_user = $user->nama_lengkap ?? $user->name ?? '';
         $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
         $guru_id_asli = $guru ? $guru->id : $user->id;
 
-        // Cek Kelas yang diampu
         $kelas_walas = \App\Models\Kelas::where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id)->first();
         
         if (!$kelas_walas) {
             return redirect()->back()->with('error', 'Anda belum ditugaskan sebagai wali kelas.');
         }
 
-        // Ambil semua siswa di kelas ini
         $anggota_list = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas_walas->id)->get();
-
-        // Ambil semua ekstrakurikuler Master dari Admin
         $semua_ekskul = \App\Models\Ekstrakurikuler::all();
 
-        // Ambil data mapping ekskul yang sudah ada (hanya untuk siswa di kelas ini)
         $mapping_ekskul = \App\Models\EkstrakurikulerAnggota::whereIn('siswa_id', $anggota_list->pluck('id'))->get();
 
-        // Gabungkan data: Siswa A ikut ekskul apa saja?
         foreach ($anggota_list as $siswa) {
             $siswa_ekskul = $mapping_ekskul->where('siswa_id', $siswa->id);
             $siswa->ekskul_ids = $siswa_ekskul->pluck('ekstrakurikuler_id')->toArray();
@@ -1638,14 +1672,12 @@ class EraporController extends Controller
     public function simpanMappingEkskulWalas(Request $request)
     {
         $siswa_id = $request->siswa_id;
-        $ekskul_ids = $request->ekskul_ids ?? []; // array ID ekskul yang dicentang
+        $ekskul_ids = $request->ekskul_ids ?? []; 
 
-        // 🌟 LOGIKA AMAN: Hapus yang tidak dicentang (tapi biarkan yang masih dicentang agar nilainya tidak hilang)
         \App\Models\EkstrakurikulerAnggota::where('siswa_id', $siswa_id)
             ->whereNotIn('ekstrakurikuler_id', $ekskul_ids)
             ->delete();
 
-        // Insert mapping baru (jika belum ada)
         foreach ($ekskul_ids as $eid) {
             \App\Models\EkstrakurikulerAnggota::firstOrCreate([
                 'siswa_id' => $siswa_id,
@@ -1655,6 +1687,7 @@ class EraporController extends Controller
 
         return redirect()->back()->with('success', 'Mapping Ekstrakurikuler siswa berhasil diperbarui!');
     }
+
     // ====================================================================
     // 🌟 MODUL WALI KELAS: DATA SISWA & BUKU INDUK SINKRON
     // ====================================================================
@@ -1849,24 +1882,40 @@ class EraporController extends Controller
         return view('erapor.walas.ketidakhadiran.input', compact('role', 'user', 'is_walikelas', 'kelas', 'siswas', 'tanggal', 'kehadiranHariIni'));
     }
 
-    public function walasKetidakhadiranSimpan(Request $request, $kelas_id)
+   public function walasKetidakhadiranSimpan(Request $request, $kelas_id)
     {
         $tanggal = $request->input('tanggal');
         $status_array = $request->input('status'); // Format: [siswa_id => status]
 
         if($status_array) {
             foreach ($status_array as $siswa_id => $status) {
-                // Update jika sudah ada data di tanggal tsb, Insert jika belum ada
+                // 🌟 SINKRONISASI MUTLAK: Standarisasi status menjadi 1 huruf (H, S, I, A)
+                $status_standar = strtoupper(substr(trim($status), 0, 1));
+                if (!in_array($status_standar, ['H', 'S', 'I', 'A'])) {
+                    $status_standar = 'H'; // Default jika aneh-aneh
+                }
+
+                // 🌟 SINGLE SOURCE OF TRUTH: Tambahkan 'kelas_id' di sini!
                 \Illuminate\Support\Facades\DB::table('kehadirans')->updateOrInsert(
-                    ['siswa_id' => $siswa_id, 'tanggal' => $tanggal],
-                    ['status' => $status, 'created_at' => now(), 'updated_at' => now()]
+                    [
+                        'siswa_id' => $siswa_id, 
+                        'tanggal' => $tanggal
+                    ],
+                    [
+                        'kelas_id' => $kelas_id, // 👈 INI OBATNYA KAPTEN!
+                        'status' => $status_standar, 
+                        'created_at' => now(), // Tambahkan created_at juga agar aman
+                        'updated_at' => now()
+                    ]
                 );
             }
         }
 
         return redirect()->route('erapor.walas.ketidakhadiran.input', ['kelas_id' => $kelas_id, 'tanggal' => $tanggal])
-                         ->with('success', 'Data absensi tanggal ' . date('d/m/Y', strtotime($tanggal)) . ' berhasil disimpan!');
+                         ->with('success', 'Data absensi tanggal ' . date('d/m/Y', strtotime($tanggal)) . ' berhasil disinkronkan!');
     }
+
+
     public function walasKetidakhadiranPdf(Request $request, $kelas_id)
     {
         $kelas = \App\Models\Kelas::findOrFail($kelas_id);
@@ -2015,7 +2064,7 @@ class EraporController extends Controller
         // Fitur ditunda, kembalikan pop-up notifikasi Toast ke layar
         return redirect()->back()->with('success', 'Fitur Export Excel akan dibuat nanti! 🚀');
     }
-    
+
     public function walasLegerDetail($kelas_id)
     {
         $user = auth()->user();
@@ -2124,5 +2173,241 @@ class EraporController extends Controller
                 ->setPaper('a4', 'landscape');
 
         return $pdf->stream('Leger_Nilai_Kelas_' . $kelas->nama_kelas . '.pdf');
+    }
+    // ====================================================================
+    // 🌟 MODUL WALI KELAS: CETAK RAPOR
+    // ====================================================================
+    public function walasCetakRaporIndex(Request $request)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Cari ID Asli Guru
+        $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+        $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+        $guru_id_asli = $guru ? $guru->id : $user->id;
+
+        // Query Ambil data kelas perwalian
+        $query = \App\Models\Kelas::withCount('siswas')->where(function($q) use ($guru_id_asli, $user) {
+            $q->where('wali_kelas_id', $guru_id_asli)->orWhere('wali_kelas_id', $user->id);
+        });
+
+        // Fitur Pencarian (Opsional, walau biasanya walas cuma pegang 1 kelas)
+        if ($request->has('search') && $request->search != '') {
+            $query->where('nama_kelas', 'like', '%' . $request->search . '%');
+        }
+
+        $dataKelas = $query->paginate(10);
+
+        return view('erapor.walas.rapor.index', compact('role', 'user', 'is_walikelas', 'dataKelas'));
+    }
+    public function walasCetakRaporDetail($kelas_id)
+    {
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        $is_walikelas = $this->cekWaliKelas($user);
+
+        // Ambil info Kelas dan Wali Kelas
+        $kelas = \App\Models\Kelas::with('walikelas')->findOrFail($kelas_id);
+
+        // Ambil Data Siswa di kelas ini, urutkan berdasarkan Nama
+        $siswas = \Illuminate\Support\Facades\DB::table('siswas')
+            ->where('kelas_id', $kelas_id)
+            ->orderBy('nama_lengkap', 'asc')
+            ->get();
+
+        // 🌟 PERBAIKAN: Hanya pakai is_active
+        $ta_aktif = \App\Models\TahunAjaran::where('is_active', true)->first();
+
+        return view('erapor.walas.rapor.detail', compact('role', 'user', 'is_walikelas', 'kelas', 'siswas', 'ta_aktif'));
+    }
+    public function walasCetakKelengkapan(Request $request, $siswa_id)
+    {
+        // Tangkap jenis kertas dari dropdown (A4 atau F4)
+        $jenisKertas = $request->query('kertas', 'A4');
+        
+        // Ambil Data Siswa
+        $siswa = \Illuminate\Support\Facades\DB::table('siswas')->where('id', $siswa_id)->first();
+        
+        // Ambil Data Kelas dan Walas
+        $kelas = \App\Models\Kelas::with('walikelas')->where('id', $siswa->kelas_id)->first();
+        
+        // Ambil Data Sekolah (Opsional: Sesuaikan dengan nama tabel pengaturan sekolah Abang, misal 'pengaturans' atau 'sekolahs')
+        // Jika tabel tidak ada, kita siapkan object kosong agar Blade tidak error.
+        try {
+            $sekolah = \Illuminate\Support\Facades\DB::table('sekolahs')->first();
+        } catch (\Exception $e) {
+            $sekolah = null;
+        }
+
+        // Setup PDF
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.walas.rapor.kelengkapan', compact('siswa', 'kelas', 'sekolah'));
+        
+        // Atur Kertas
+        if ($jenisKertas == 'F4') {
+            // Ukuran F4 / Folio dalam satuan point (8.5 x 13 inch)
+            $pdf->setPaper([0, 0, 609.4488, 935.433], 'portrait');
+        } else {
+            $pdf->setPaper('a4', 'portrait');
+        }
+
+        return $pdf->stream('Kelengkapan_Rapor_' . ($siswa->nama_lengkap ?? $siswa->nama) . '.pdf');
+    }
+    public function walasCetakSemester(Request $request, $siswa_id)
+    {
+        $jenisKertas = $request->query('kertas', 'A4');
+        
+        // 1. Ambil Data Utama
+        $siswa = \Illuminate\Support\Facades\DB::table('siswas')->where('id', $siswa_id)->first();
+        $kelas = \App\Models\Kelas::with('walikelas')->where('id', $siswa->kelas_id)->first();
+        $ta_aktif = \App\Models\TahunAjaran::where('is_active', true)->first();
+        
+        try {
+            $sekolah = \Illuminate\Support\Facades\DB::table('sekolahs')->first();
+        } catch (\Exception $e) {
+            $sekolah = null;
+        }
+
+        // 2. Ambil Data Nilai & Mapel
+        $mapels = \Illuminate\Support\Facades\DB::table('mata_pelajarans')->orderBy('nama_mapel', 'asc')->get();
+        $nilais = \Illuminate\Support\Facades\DB::table('penilaian_akhirs')->where('siswa_id', $siswa_id)->get()->keyBy('mata_pelajaran_id');
+
+        // 3. Ambil Data Ekstrakurikuler
+        try {
+            $ekskuls = \Illuminate\Support\Facades\DB::table('ekstrakurikuler_anggotas')
+                ->join('ekstrakurikulers', 'ekstrakurikuler_anggotas.ekstrakurikuler_id', '=', 'ekstrakurikulers.id')
+                ->where('ekstrakurikuler_anggotas.siswa_id', $siswa_id)
+                ->select('ekstrakurikulers.nama_ekskul', 'ekstrakurikuler_anggotas.predikat', 'ekstrakurikuler_anggotas.deskripsi as keterangan')
+                ->get();
+        } catch (\Exception $e) {
+            $ekskuls = collect([]);
+        }
+
+       // 4. Ambil Data Kehadiran (SINKRONISASI DENGAN TABEL 'kehadirans' ASLI)
+        try {
+            // Tarik semua history absen siswa ini
+            $data_absen = \Illuminate\Support\Facades\DB::table('kehadirans')
+                ->where('siswa_id', $siswa_id)
+                ->get();
+
+            // Hitung manual berdasarkan status 1 huruf (S, I, A)
+            $kehadiran = (object) [
+                'sakit' => $data_absen->whereIn('status', ['S', 'Sakit'])->count(),
+                'izin' => $data_absen->whereIn('status', ['I', 'Izin'])->count(),
+                'tanpa_keterangan' => $data_absen->whereIn('status', ['A', 'Alpa'])->count(),
+            ];
+        } catch (\Exception $e) {
+            // Jika ada error, kembalikan 0 agar PDF tidak nge-blank
+            $kehadiran = (object) ['sakit' => 0, 'izin' => 0, 'tanpa_keterangan' => 0];
+        }
+
+       // 5. Ambil Catatan Wali Kelas (HAPUS SAJA BLOK INI KARENA BIKIN ERROR)
+        try {
+            $catatan = \Illuminate\Support\Facades\DB::table('catatan_walas')
+                ->where('siswa_id', $siswa_id)
+                ->first();
+        } catch (\Exception $e) {
+            $catatan = null;
+        }
+
+        // 3.5 Ambil Data Kokurikuler (MENGAMBIL SEMUA KEGIATAN)
+        try {
+            $kokurikulers = \App\Models\KegiatanNilai::where('siswa_id', $siswa_id)
+                ->whereNotNull('deskripsi')
+                ->where('deskripsi', '!=', '')
+                ->orderBy('id', 'asc') // Urutkan dari kegiatan pertama sampai terakhir
+                ->get(); // 🌟 WAJIB get(), JANGAN first()
+        } catch (\Exception $e) {
+            $kokurikulers = collect([]);
+        }
+
+    
+        // Setup PDF
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.walas.rapor.semester', compact(
+            'siswa', 'kelas', 'sekolah', 'ta_aktif', 'mapels', 'nilais', 'ekskuls', 'kokurikulers', 'kehadiran', 'catatan'
+        ));
+        
+        // Atur Kertas
+        if ($jenisKertas == 'F4') {
+            $pdf->setPaper([0, 0, 609.4488, 935.433], 'portrait');
+        } else {
+            $pdf->setPaper('a4', 'portrait');
+        }
+
+        return $pdf->stream('Rapor_Semester_' . ($siswa->nama_lengkap ?? $siswa->nama) . '.pdf');
+    }
+    public function pengaturanSekolah()
+    {
+        // 🌟 PERBAIKAN: Ambil data user dan definisikan $role agar menu sidebar muncul
+        $user = auth()->user();
+        $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
+        $role = strtolower($roleArr[0] ?? '');
+        
+        // Cek walikelas (opsional, sesuaikan jika ada fungsi cekWaliKelas)
+        $is_walikelas = method_exists($this, 'cekWaliKelas') ? $this->cekWaliKelas($user) : false;
+
+        // Ambil data sekolah
+        $sekolah = \Illuminate\Support\Facades\DB::table('sekolahs')->first();
+        
+        // 🌟 PERBAIKAN: Kirim $role dan $user ke view dengan compact
+        return view('erapor.admin.pengaturan.sekolah', compact('sekolah', 'role', 'user', 'is_walikelas'));
+    }
+
+    public function updatePengaturanSekolah(Request $request)
+    {
+        // PENTING: Tambahkan validasi untuk gambar
+        $request->validate([
+            'logo_atas' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'logo_tengah' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        ]);
+
+        // 🌟 PERBAIKAN: Abaikan juga input hapus_logo agar tidak masuk sembarangan ke database
+        $data = $request->except(['_token', 'logo_atas', 'logo_tengah', 'hapus_logo_atas', 'hapus_logo_tengah']);
+        $sekolah = \Illuminate\Support\Facades\DB::table('sekolahs')->first();
+
+        // 🌟 FITUR BARU: Logika Hapus Logo Atas
+        if ($request->has('hapus_logo_atas') && $sekolah && $sekolah->logo_atas) {
+            if (file_exists(public_path($sekolah->logo_atas))) {
+                unlink(public_path($sekolah->logo_atas)); // Hapus file fisik
+            }
+            $data['logo_atas'] = null; // Kosongkan di database
+        }
+
+        // 🌟 FITUR BARU: Logika Hapus Logo Tengah
+        if ($request->has('hapus_logo_tengah') && $sekolah && $sekolah->logo_tengah) {
+            if (file_exists(public_path($sekolah->logo_tengah))) {
+                unlink(public_path($sekolah->logo_tengah));
+            }
+            $data['logo_tengah'] = null;
+        }
+
+       // Logika Upload Gambar Logo Atas
+        if ($request->hasFile('logo_atas')) {
+            $file = $request->file('logo_atas');
+            $filename = time() . '_atas.' . $file->getClientOriginalExtension();
+            // Pindahkan file langsung ke public/logos
+            $file->move(public_path('logos'), $filename); 
+            $data['logo_atas'] = 'logos/' . $filename;
+        }
+
+        // Logika Upload Gambar Logo Tengah
+        if ($request->hasFile('logo_tengah')) {
+            $file = $request->file('logo_tengah');
+            $filename = time() . '_tengah.' . $file->getClientOriginalExtension();
+            // Pindahkan file langsung ke public/logos
+            $file->move(public_path('logos'), $filename); 
+            $data['logo_tengah'] = 'logos/' . $filename;
+        }
+
+        if ($sekolah) {
+            \Illuminate\Support\Facades\DB::table('sekolahs')->where('id', $sekolah->id)->update($data);
+        } else {
+            \Illuminate\Support\Facades\DB::table('sekolahs')->insert($data);
+        }
+
+        return redirect()->back()->with('success', 'Pengaturan & Cover berhasil diperbarui!');
     }
 }

@@ -198,6 +198,22 @@ Route::get('/e-rapor/walas/leger/{kelas_id}/detail', [\App\Http\Controllers\Erap
 Route::get('/e-rapor/walas/leger/{kelas_id}/excel', [\App\Http\Controllers\EraporController::class, 'walasLegerExcel'])->name('erapor.walas.leger.excel');
 Route::get('/e-rapor/walas/leger/{kelas_id}/pdf', [\App\Http\Controllers\EraporController::class, 'walasLegerPdf'])->name('erapor.walas.leger.pdf');
 
+// ==========================================
+// 🌟 ROUTE WALI KELAS - CETAK RAPOR
+// ==========================================
+Route::get('/e-rapor/walas/cetak-rapor', [\App\Http\Controllers\EraporController::class, 'walasCetakRaporIndex'])->name('erapor.walas.cetakrapor');
+Route::get('/e-rapor/walas/cetak-rapor/{kelas_id}/detail', [\App\Http\Controllers\EraporController::class, 'walasCetakRaporDetail'])->name('erapor.walas.cetakrapor.detail');
+
+// Route Detail Cetak Rapor (Yang sudah ada)
+Route::get('/e-rapor/walas/cetak-rapor/{kelas_id}/detail', [\App\Http\Controllers\EraporController::class, 'walasCetakRaporDetail'])->name('erapor.walas.cetakrapor.detail');
+
+// 🌟 ROUTE BARU: Cetak Kelengkapan Rapor (Cover & Biodata)
+Route::get('/e-rapor/walas/cetak-rapor/kelengkapan/{siswa_id}', [\App\Http\Controllers\EraporController::class, 'walasCetakKelengkapan'])->name('erapor.walas.cetakrapor.kelengkapan');
+Route::get('/e-rapor/walas/cetak-rapor/semester/{siswa_id}', [\App\Http\Controllers\EraporController::class, 'walasCetakSemester'])->name('erapor.walas.cetakrapor.semester');
+
+// 🌟 ROUTE PENGATURAN SEKOLAH (ADMIN)
+Route::get('/e-rapor/admin/pengaturan-sekolah', [\App\Http\Controllers\EraporController::class, 'pengaturanSekolah'])->name('erapor.admin.pengaturan');
+Route::post('/e-rapor/admin/pengaturan-sekolah', [\App\Http\Controllers\EraporController::class, 'updatePengaturanSekolah'])->name('erapor.admin.pengaturan.update');
     // --- ROUTE DATA PENGGUNA ---
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);

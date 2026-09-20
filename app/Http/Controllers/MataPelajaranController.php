@@ -12,7 +12,7 @@ use App\Exports\TemplateMapelExport;
 
 class MataPelajaranController extends Controller
 {
-    public function index(Request $request)
+   public function index(Request $request)
     {
         $query = MataPelajaran::with(['kelas']);
 
@@ -21,8 +21,14 @@ class MataPelajaranController extends Controller
                   ->orWhere('nama_mapel', 'like', '%' . $request->search . '%');
         }
 
+        // 1. Variabel ini (paginated) khusus untuk Tabel Master Mapel utama
         $mataPelajarans = $query->orderBy('nama_mapel', 'asc')->paginate(10);
         $mataPelajarans->appends($request->all());
+
+        // 🌟 2. TAMBAHAN BARU: Variabel khusus untuk Tab "Atur Urutan Rapor"
+        // Menggunakan whereHas('kelas') agar HANYA mapel yang sudah di-mapping yang ditarik,
+        // dan menggunakan get() (tanpa paginate) agar SEMUA mapel muncul di form urutan.
+        $mapelUrutan = MataPelajaran::whereHas('kelas')->orderBy('nama_mapel', 'asc')->get();
 
         $listGuru = User::where('role', 'like', '%guru%')->orderBy('name', 'asc')->get();
         $listKelas = Kelas::orderBy('nama_kelas', 'asc')->get()->unique('nama_kelas');
@@ -32,7 +38,8 @@ class MataPelajaranController extends Controller
             return [$item->id => $item->nama_lengkap ?? $item->name ?? $item->nama_guru];
         })->toArray();
 
-        return view('mata-pelajaran.index', compact('mataPelajarans', 'listGuru', 'listKelas', 'guruDict'));
+        // 🌟 JANGAN LUPA: Tambahkan 'mapelUrutan' ke dalam compact
+        return view('mata-pelajaran.index', compact('mataPelajarans', 'listGuru', 'listKelas', 'guruDict', 'mapelUrutan'));
     }
 
     public function store(Request $request)

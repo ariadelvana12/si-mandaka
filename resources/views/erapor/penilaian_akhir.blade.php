@@ -5,7 +5,7 @@
 @section('content')
 <div class="mb-6">
     <h1 class="text-2xl font-bold text-gray-900">Menu Penilaian Akhir</h1>
-    <p class="text-sm text-gray-500 mt-1">Input nilai angka, dan biarkan sistem merangkai deskripsi capaian rapor secara otomatis.</p>
+    <p class="text-sm text-gray-500 mt-1">Input nilai angka, dan biarkan sistem merangkai deskripsi capaian rapor secara otomatis ke dalam PDF.</p>
 </div>
 
 <!-- 🌟 NOTIFIKASI SUKSES -->
@@ -40,71 +40,84 @@
                     <th class="px-5 py-4 font-bold w-48 text-center">Progress Penilaian</th>
                     <th class="px-3 py-4 font-bold w-32 text-center">Set KKTP</th>
                     <th class="px-3 py-4 font-bold w-32 text-center">Input Nilai</th>
-                    <th class="px-3 py-4 font-bold w-32 text-center">Capaian Kompetensi</th>
+                    <th class="px-3 py-4 font-bold w-32 text-center">Pratinjau Capaian</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
-                @php $no = 1; @endphp
-                @foreach($mapels as $mapel)
-                    @foreach($mapel->kelas as $kelas)
-                        @php 
-                            $data_siswa = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas->id)->get();
-                            $nilai_kelas = $nilai_list->where('mata_pelajaran_id', $mapel->id)->where('kelas_id', $kelas->id)->values();
-                            
-                            $total_siswa = $data_siswa->count();
-                            $dinilai = $nilai_kelas->whereNotNull('nilai_akhir')->count();
-                            $persen = $total_siswa > 0 ? round(($dinilai / $total_siswa) * 100) : 0;
-                            
-                            $kumpulan_tp = $tujuan_list->where('mata_pelajaran_id', $mapel->id)->where('kelas_id', $kelas->id)->pluck('deskripsi')->implode(', ');
-                            if(empty($kumpulan_tp)) { $kumpulan_tp = "materi pembelajaran yang telah diajarkan"; }
-                        @endphp
-                        <tr class="hover:bg-gray-50/50 transition-colors">
-                            <td class="px-5 py-4 text-sm text-gray-500 text-center font-medium">{{ $no++ }}</td>
-                            <td class="px-5 py-4">
-                                <div class="text-sm text-gray-900 font-bold">{{ $mapel->nama_mapel ?? 'Tanpa Nama' }}</div>
-                                <div class="text-xs text-gray-500 mt-0.5 uppercase">{{ $kelas->nama_kelas }}</div>
-                            </td>
-                            
-                            <td class="px-5 py-4">
-                                <div class="flex justify-between text-[11px] font-bold mb-1 {{ $persen == 100 ? 'text-maarif-600' : 'text-gray-500' }}">
-                                    <span>{{ $dinilai }} dari {{ $total_siswa }} Siswa</span>
-                                    <span>{{ $persen }}%</span>
-                                </div>
-                                <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
-                                    <div class="{{ $persen == 100 ? 'bg-maarif-500' : 'bg-indigo-400' }} h-1.5 rounded-full transition-all duration-1000" style="width: {{ $persen }}%"></div>
-                                </div>
-                            </td>
-                            
-                            <td class="px-3 py-4 text-center">
-                                <button onclick="bukaModal('modal-kktp')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-gray-50 text-gray-700 border border-gray-200 rounded-full text-xs font-bold hover:bg-gray-100 transition-all">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                                    KKTP
-                                </button>
-                            </td>
+                <?php $no = 1; ?>
+                @if(!empty($mapels))
+                    <?php foreach ($mapels as$mapel): ?>
+                        <?php if(!empty($mapel->kelas)): ?>
+                            <?php foreach ($mapel->kelas as$kelas): ?>
+                                <?php 
+                                    $data_siswa = \Illuminate\Support\Facades\DB::table('siswas')->where('kelas_id', $kelas->id)->get();$nilai_kelas = isset($nilai_list) ?$nilai_list->where('mata_pelajaran_id', $mapel->id)->where('kelas_id',$kelas->id)->values() : collect();
+                                    
+                                    $total_siswa =$data_siswa->count();
+                                    $dinilai =$nilai_kelas->whereNotNull('nilai_akhir')->count();
+                                    $persen =$total_siswa > 0 ? round(($dinilai / $total_siswa) * 100) : 0;
+                                    
+                                    $kumpulan_tp = isset($tujuan_list) ?$tujuan_list->where('mata_pelajaran_id', $mapel->id)->where('kelas_id',$kelas->id)->pluck('deskripsi')->implode(', ') : '';
+                                    if(empty($kumpulan_tp)) {$kumpulan_tp = "materi pembelajaran yang telah diajarkan"; }
+                                    
+                                    // 🌟 TEKNIK JSON MUTLAK ANTI-BENTROK 🌟
+                                    // Semua data string dijadikan format JSON lalu diamankan dengan htmlspecialchars
+                                    // Sehingga tidak butuh tanda petik manual di dalam atribut onclick HTML!
+                                    $js_mapel = htmlspecialchars(json_encode($mapel->nama_mapel ?? 'Tanpa Nama'), ENT_QUOTES, 'UTF-8');
+                                    $js_kelas = htmlspecialchars(json_encode($kelas->nama_kelas), ENT_QUOTES, 'UTF-8');
+                                    $js_tp    = htmlspecialchars(json_encode($kumpulan_tp), ENT_QUOTES, 'UTF-8');
+                                    $js_siswa = htmlspecialchars($data_siswa->toJson(), ENT_QUOTES, 'UTF-8');
+                                    $js_nilai = htmlspecialchars($nilai_kelas->toJson(), ENT_QUOTES, 'UTF-8');
+                                ?>
+                                <tr class="hover:bg-gray-50/50 transition-colors">
+                                    <td class="px-5 py-4 text-sm text-gray-500 text-center font-medium"><?php echo $no++; ?></td>
+                                    <td class="px-5 py-4">
+                                        <div class="text-sm text-gray-900 font-bold"><?php echo $mapel->nama_mapel ?? 'Tanpa Nama'; ?></div>
+                                        <div class="text-xs text-gray-500 mt-0.5 uppercase"><?php echo $kelas->nama_kelas; ?></div>
+                                    </td>
+                                    
+                                    <td class="px-5 py-4">
+                                        <div class="flex justify-between text-[11px] font-bold mb-1 <?php echo $persen == 100 ? 'text-maarif-600' : 'text-gray-500'; ?>">
+                                            <span><?php echo $dinilai; ?> dari <?php echo$total_siswa; ?> Siswa</span>
+                                            <span><?php echo $persen; ?>%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
+                                            <div class="<?php echo $persen == 100 ? 'bg-maarif-500' : 'bg-indigo-400'; ?> h-1.5 rounded-full transition-all duration-1000" style="width: <?php echo $persen; ?>%"></div>
+                                        </div>
+                                    </td>
+                                    
+                                    <td class="px-3 py-4 text-center">
+                                        <button onclick="bukaModal('modal-kktp')" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-gray-50 text-gray-700 border border-gray-200 rounded-full text-xs font-bold hover:bg-gray-100 transition-all">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                            KKTP
+                                        </button>
+                                    </td>
 
-                            <td class="px-3 py-4 text-center">
-                                <button onclick='bukaModalNilai("{{ $mapel->id }}", "{{ $kelas->id }}", "{{ $mapel->nama_mapel }}", "{{ $kelas->nama_kelas }}", @json($data_siswa), @json($nilai_kelas))' class="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 bg-maarif-50 text-maarif-700 border border-maarif-200 rounded-full text-xs font-bold hover:bg-maarif-600 hover:text-white transition-all">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                                    Nilai
-                                </button>
-                            </td>
+                                    <td class="px-3 py-4 text-center">
+                                        <!-- 🌟 LIHAT: Tidak ada lagi kutip manual (' ') membungkus parameter JS! -->
+                                        <button onclick="bukaModalNilai('<?php echo $mapel->id; ?>', '<?php echo$kelas->id; ?>', <?php echo $js_mapel; ?>, <?php echo$js_kelas; ?>, <?php echo $js_siswa; ?>, <?php echo$js_nilai; ?>)" class="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 bg-maarif-50 text-maarif-700 border border-maarif-200 rounded-full text-xs font-bold hover:bg-maarif-600 hover:text-white transition-all">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                            Nilai
+                                        </button>
+                                    </td>
 
-                            <td class="px-3 py-4 text-center">
-                                <button onclick='bukaModalCapaian("{{ $mapel->nama_mapel }}", "{{ $kelas->nama_kelas }}", @json($data_siswa), @json($nilai_kelas), `{{ $kumpulan_tp }}`)' class="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-bold hover:bg-blue-600 hover:text-white transition-all">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                                    Capaian
-                                </button>
-                            </td>
-                        </tr>
-                    @endforeach
-                @endforeach
+                                    <td class="px-3 py-4 text-center">
+                                        <button onclick="bukaModalCapaian(<?php echo $js_mapel; ?>, <?php echo $js_kelas; ?>, <?php echo$js_siswa; ?>, <?php echo $js_nilai; ?>, <?php echo$js_tp; ?>)" class="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-xs font-bold hover:bg-blue-600 hover:text-white transition-all">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                            Pratinjau
+                                        </button>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                @endif
             </tbody>
         </table>
     </div>
 </div>
 
 <!-- ========================================== -->
-<!-- 🌟 MODAL 1: SETTING KKTP (SIMPLIFIED & UPDATED TEXT) -->
+<!-- 🌟 MODAL 1: SETTING KKTP -->
 <!-- ========================================== -->
 <div id="modal-kktp" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center transition-opacity">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden transform scale-95 transition-transform" id="content-kktp">
@@ -136,6 +149,7 @@
             @csrf
             <input type="hidden" name="mapel_id" id="form-mapel-id">
             <input type="hidden" name="kelas_id" id="form-kelas-id">
+            <input type="hidden" name="batas_kktp" id="form-batas-kktp" value="75">
 
             <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
                 <div>
@@ -160,23 +174,23 @@
             </div>
 
             <div class="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end">
-                <button type="submit" class="px-6 py-2 bg-maarif-600 text-white rounded-lg text-sm font-bold shadow-sm hover:bg-maarif-700 transition-colors">Simpan Sementara</button>
+                <button type="submit" class="px-6 py-2.5 bg-maarif-600 text-white rounded-lg text-sm font-bold shadow-sm hover:bg-maarif-700 transition-colors">Simpan Nilai</button>
             </div>
         </form>
     </div>
 </div>
 
 <!-- ========================================== -->
-<!-- 🌟 MODAL 3: AUTO-WRITE CAPAIAN KOMPETENSI -->
+<!-- 🌟 MODAL 3: PRATINJAU CAPAIAN KOMPETENSI -->
 <!-- ========================================== -->
 <div id="modal-capaian" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center transition-opacity">
     <div class="bg-white w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] transform scale-95 transition-transform" id="content-capaian">
         <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
             <div>
                 <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
-                    Capaian Kompetensi 
+                    Pratinjau Capaian Rapor
                     <span class="text-[10px] bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full uppercase tracking-wider font-extrabold flex items-center gap-1">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Auto Generated
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Terkunci Sistem
                     </span>
                 </h3>
                 <p class="text-xs font-medium text-gray-500 mt-0.5" id="title-modal-capaian">Mata Pelajaran - Kelas</p>
@@ -190,7 +204,7 @@
                         <th class="px-5 py-3 font-bold w-10 text-center">No</th>
                         <th class="px-5 py-3 font-bold w-48">Nama Siswa</th>
                         <th class="px-3 py-3 font-bold w-20 text-center">Nilai</th>
-                        <th class="px-5 py-3 font-bold flex-1">Deskripsi Rapor (Otomatis)</th>
+                        <th class="px-5 py-3 font-bold flex-1">Pratinjau Deskripsi (Sesuai PDF)</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100" id="tbody-capaian">
@@ -198,13 +212,13 @@
             </table>
         </div>
         <div class="px-6 py-4 border-t border-gray-100 bg-gray-50 flex justify-end">
-            <button class="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold shadow-sm hover:bg-blue-700 transition-colors">Simpan Final & Cetak ke Rapor</button>
+            <button onclick="tutupModal('modal-capaian')" class="px-6 py-2.5 border border-gray-300 bg-white text-gray-700 rounded-lg text-sm font-bold shadow-sm hover:bg-gray-50 transition-colors">Tutup Pratinjau</button>
         </div>
     </div>
 </div>
 
 <!-- ========================================== -->
-<!-- 🌟 JAVASCRIPT: LOGIKA DINAMIS & AUTO-WRITE -->
+<!-- 🌟 JAVASCRIPT: LOGIKA DINAMIS -->
 <!-- ========================================== -->
 <script>
     function bukaModal(idModal) {
@@ -212,6 +226,7 @@
         modal.classList.remove('hidden');
         setTimeout(() => { modal.firstElementChild.classList.remove('scale-95'); }, 10);
     }
+    
     function tutupModal(idModal) {
         const modal = document.getElementById(idModal);
         modal.firstElementChild.classList.add('scale-95');
@@ -221,6 +236,8 @@
     function bukaModalNilai(mapelId, kelasId, mapelNama, kelasNama, dataSiswa, nilaiKelas) {
         document.getElementById('form-mapel-id').value = mapelId;
         document.getElementById('form-kelas-id').value = kelasId;
+        document.getElementById('form-batas-kktp').value = document.getElementById('kktp-minimal').value;
+        
         document.getElementById('title-modal-nilai').innerText = mapelNama + " — " + kelasNama;
         
         const tbody = document.getElementById('tbody-nilai');
@@ -251,7 +268,6 @@
     function bukaModalCapaian(mapelNama, kelasNama, dataSiswa, nilaiKelas, kumpulanTp) {
         document.getElementById('title-modal-capaian').innerText = mapelNama + " — " + kelasNama;
         
-        // 🌟 LOGIKA AUTO-CALCULATE KKTP TERBARU (KURANG, CUKUP, BAIK)
         let kktpMinimal = parseInt(document.getElementById('kktp-minimal').value) || 75;
 
         const tbody = document.getElementById('tbody-capaian');
@@ -270,20 +286,19 @@
                 let warnaTeks = "";
 
                 if (nilai === 0) {
-                    narasi = "Belum ada nilai yang diinput.";
-                    warnaTeks = "text-gray-500 bg-gray-50";
-                } else if (nilai < kktpMinimal) {
-                    // KURANG (< KKM)
-                    narasi = "Menunjukkan penguasaan yang kurang dalam " + kumpulanTp + ". Perlu pendampingan lebih lanjut.";
-                    warnaTeks = "text-red-700 bg-red-50 border-red-200";
-                } else if (nilai === kktpMinimal) {
-                    // CUKUP (Pas = KKM)
-                    narasi = "Menunjukkan penguasaan yang cukup dalam " + kumpulanTp + ".";
-                    warnaTeks = "text-amber-700 bg-amber-50 border-amber-200";
+                    narasi = "Belum ada nilai yang diinput. Silakan input nilai terlebih dahulu.";
+                    warnaTeks = "text-gray-500 bg-gray-50 cursor-not-allowed";
                 } else {
-                    // BAIK (> KKM)
-                    narasi = "Menunjukkan penguasaan yang baik dalam " + kumpulanTp + ".";
-                    warnaTeks = "text-emerald-700 bg-emerald-50 border-emerald-200";
+                    if (nilai < kktpMinimal) {
+                        narasi = "Menunjukkan penguasaan yang kurang dalam " + kumpulanTp + ". Perlu pendampingan lebih lanjut.";
+                        warnaTeks = "text-red-700 bg-red-50 border-red-200 cursor-not-allowed";
+                    } else if (nilai === kktpMinimal) {
+                        narasi = "Menunjukkan penguasaan yang cukup dalam " + kumpulanTp + ".";
+                        warnaTeks = "text-amber-700 bg-amber-50 border-amber-200 cursor-not-allowed";
+                    } else {
+                        narasi = "Menunjukkan penguasaan yang baik dalam " + kumpulanTp + ".";
+                        warnaTeks = "text-emerald-700 bg-emerald-50 border-emerald-200 cursor-not-allowed";
+                    }
                 }
 
                 tbody.innerHTML += `
@@ -294,7 +309,7 @@
                             <span class="inline-block px-3 py-1 ${nilai > 0 ? 'bg-maarif-100 text-maarif-700 border-maarif-200' : 'bg-gray-100 text-gray-500'} border rounded-lg font-black">${nilai}</span>
                         </td>
                         <td class="px-5 py-4">
-                            <textarea class="w-full text-sm border rounded-xl p-3 outline-none resize-none h-20 transition-all focus:ring-2 focus:ring-blue-400 ${warnaTeks}">${narasi}</textarea>
+                            <textarea readonly class="w-full text-sm border rounded-xl p-3 outline-none resize-none h-20 transition-all ${warnaTeks}">${narasi}</textarea>
                         </td>
                     </tr>
                 `;
