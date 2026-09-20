@@ -32,7 +32,7 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 🌟 AREA DASHBOARD KHUSUS ADMINISTRATOR                                  -->
+    <!-- 🌟 AREA DASHBOARD KHUSUS ADMINISTRATOR                                    -->
     <!-- ========================================================================= -->
     @if($role == 'admin')
         <div class="mb-5">
@@ -164,80 +164,195 @@
         </div>
     @endif
 
-    <!-- ========================================================================= -->
-    <!-- 🌟 AREA MENU KHUSUS WALI KELAS (Hanya Muncul Jika Status Wali Kelas TRUE) -->
-    <!-- ========================================================================= -->
-    @if($role == 'guru' && $is_walikelas)
-        <div class="pt-8 border-t border-gray-200 border-dashed mb-5">
-            <h2 class="text-base font-bold text-emerald-800 uppercase tracking-wide">Tugas Khusus Wali Kelas</h2>
-            <p class="text-xs text-gray-500 mt-1 font-medium">Kelola data perwalian, kehadiran, karakter, hingga cetak rapor kelas.</p>
+<!-- ======================================================= -->
+    <!-- 🌟 WIDGET PROGRES RAPOR & RANKING (SEMUA KELAS) -->
+    <!-- ======================================================= -->
+    @if (!empty($data_ranking_kelas))
+    <div class="mt-10 mb-8">
+        <!-- Sleek Header with Dropdown -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gray-900 text-white flex items-center justify-center shadow-md">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                </div>
+                <div>
+                    <h2 class="text-lg font-extrabold text-gray-900 tracking-tight uppercase">Progres & Peringkat Sekolah</h2>
+                    <p class="text-xs text-gray-500 font-medium">Pantau persentase input rapor seluruh kelas secara live.</p>
+                </div>
+            </div>
+
+            <!-- DROPDOWN NAVIGATOR PINDAH KELAS -->
+            <div class="relative min-w-[260px]">
+                <select id="pilih_kelas_ranking" onchange="gantiKelasRanking()" class="w-full appearance-none pl-4 pr-10 py-2.5 bg-white border border-gray-200 text-sm font-bold text-gray-800 rounded-xl shadow-sm focus:ring-emerald-500 focus:border-emerald-500 transition-colors cursor-pointer outline-none">
+                    @foreach ($data_ranking_kelas as $data)
+                        <option value="{{ $data->kelas->id }}">
+                            Kelas {{ $data->kelas->nama_kelas }} 
+                            {{ $data->is_my_class ? ' (Kelas Anda)' : '' }}
+                        </option>
+                    @endforeach
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+            </div>
         </div>
+        
+        <!-- CARD CONTAINER -->
+        <div id="container_ranking_kelas" class="relative">
+            @foreach ($data_ranking_kelas as $index => $data)
+                @php 
+                    $persentase =$data->total_siswa > 0 ? round(($data->jumlah_sudah_dinilai / $data->total_siswa) * 100) : 0;
+                @endphp
+                
+                <!-- Horizontal Card Item (Yang index 0 langsung tampil, sisanya disembunyikan pakai 'hidden') -->
+                <div id="card_ranking_{{ $data->kelas->id }}" class="card-ranking-item bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow duration-300 {{ $index == 0 ? 'flex flex-col lg:flex-row' : 'hidden' }}">
+                    
+                    <!-- BAGIAN KIRI: Info Kelas & Progres -->
+                    <div class="lg:w-1/3 p-6 lg:p-8 bg-gradient-to-br from-slate-50 to-white border-b lg:border-b-0 lg:border-r border-gray-100 flex flex-col justify-between relative overflow-hidden w-full">
+                        <div class="absolute -right-10 -top-10 w-32 h-32 bg-emerald-50 rounded-full opacity-50"></div>
+                        <div class="relative">
+                            <div class="flex items-center gap-3 mb-1">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                                </div>
+                                <h3 class="text-xl font-extrabold text-gray-900 truncate">Kelas {{ $data->kelas->nama_kelas }}</h3>
+                            </div>
+                            <p class="text-sm text-gray-500 font-medium ml-11">Total {{ $data->total_siswa }} Siswa</p>
+                        </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <!-- Card Wali 1: Kehadiran -->
-            <a href="{{ route('erapor.kehadiran') }}" class="relative block p-5 bg-gradient-to-b from-white to-emerald-50/30 border border-emerald-100 rounded-2xl shadow-sm hover:shadow-md hover:border-emerald-300 transition-all duration-300 overflow-hidden group">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-10 h-10 rounded-xl bg-white text-emerald-600 flex items-center justify-center border border-emerald-100 shadow-sm group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                        <div class="mt-8 relative">
+                            <div class="flex justify-between items-end mb-2">
+                                <span class="text-sm font-bold text-gray-700">Progres Input</span>
+                                <span class="text-2xl font-black text-emerald-600">{{ $persentase }}%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden">
+                                <div class="bg-emerald-500 h-2.5 rounded-full transition-all duration-1000" style="width: {{ $persentase }}%"></div>
+                            </div>
+                            <p class="text-[11px] text-gray-400 mt-2">{{ $data->jumlah_sudah_dinilai }} dari {{$data->total_siswa }} siswa telah dinilai</p>
+                        </div>
                     </div>
-                    <span class="text-[10px] font-extrabold text-emerald-600 bg-white px-2.5 py-1 rounded-lg border border-emerald-100 uppercase tracking-wider">Absensi</span>
-                </div>
-                <h3 class="text-[15px] font-extrabold text-gray-900 group-hover:text-emerald-700 transition-colors">Kehadiran Siswa</h3>
-                <p class="text-[11px] text-gray-500 mt-1 font-medium">Rekap Sakit, Izin, Alpha.</p>
-            </a>
 
-            <!-- Card Wali 2: Ekstrakurikuler -->
-            <a href="#" class="relative block p-5 bg-gradient-to-b from-white to-teal-50/30 border border-teal-100 rounded-2xl shadow-sm hover:shadow-md hover:border-teal-300 transition-all duration-300 overflow-hidden group">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-10 h-10 rounded-xl bg-white text-teal-600 flex items-center justify-center border border-teal-100 shadow-sm group-hover:bg-teal-600 group-hover:text-white transition-colors">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    <!-- BAGIAN KANAN: Tabel Ranking -->
+                    <div class="lg:w-2/3 p-6 flex flex-col w-full">
+                        <div class="flex flex-wrap gap-3 justify-between items-center mb-4 pb-4 border-b border-gray-50">
+                            <div class="relative">
+                                <select id="select_limit_{{ $data->kelas->id }}" onchange="ubahLimit('{{ $data->kelas->id }}')" class="appearance-none pl-4 pr-10 py-2.5 bg-gray-50 border border-gray-200 text-sm font-bold text-gray-700 rounded-xl focus:ring-emerald-500 focus:border-emerald-500 transition-colors cursor-pointer outline-none">
+                                    <option value="5">Tampilkan Top 5</option>
+                                    <option value="10">Tampilkan Top 10</option>
+                                    <option value="20">Tampilkan Top 20</option>
+                                    <option value="semua">Tampilkan Semua</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </div>
+                            </div>
+                            
+                            <button onclick="shareWA('{{ $data->kelas->id }}', '{{$data->kelas->nama_kelas }}')" class="flex items-center gap-2 px-4 py-2.5 bg-gray-900 text-white text-sm font-bold rounded-xl hover:bg-emerald-600 transition-colors shadow-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                                Share ke WA
+                            </button>
+                        </div>
+
+                        <div class="overflow-y-auto pr-2" style="max-height: 240px;">
+                            <table class="w-full text-sm text-left">
+                                <thead class="text-[11px] text-gray-400 uppercase tracking-wider sticky top-0 bg-white z-10">
+                                    <tr>
+                                        <th class="py-2 px-2 font-extrabold w-16 text-center">Rank</th>
+                                        <th class="py-2 px-2 font-extrabold">Nama Siswa</th>
+                                        <th class="py-2 px-2 font-extrabold text-right">Skor Akhir</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-50">
+                                    @foreach ($data->ranking as $index =>$siswa)
+                                        <tr class="row-siswa-{{ $data->kelas->id }} hover:bg-slate-50 transition-colors group" 
+                                            style="{{ $index >= 5 ? 'display: none;' : '' }}"
+                                            data-rank="{{ $siswa->ranking }}" 
+                                            data-nama="{{ $siswa->nama_lengkap ?? $siswa->nama }}" 
+                                            data-nilai="{{ $siswa->total_nilai }}">
+                                            
+                                            <td class="py-3 px-2 text-center">
+                                                @if ($siswa->ranking == 1) 
+                                                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-100 text-amber-600 font-black text-xs border border-amber-200 shadow-sm">1</span>
+                                                @elseif ($siswa->ranking == 2) 
+                                                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-slate-500 font-black text-xs border border-slate-200 shadow-sm">2</span>
+                                                @elseif ($siswa->ranking == 3) 
+                                                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-50 text-orange-600 font-black text-xs border border-orange-100 shadow-sm">3</span>
+                                                @else 
+                                                    <span class="font-bold text-gray-400">{{ $siswa->ranking }}</span>
+                                                @endif
+                                            </td>
+                                            <td class="py-3 px-2 font-bold text-gray-800">{{ $siswa->nama_lengkap ?? $siswa->nama }}</td>
+                                            <td class="py-3 px-2 text-right">
+                                                <span class="font-black text-gray-900 bg-gray-100 px-3 py-1 rounded-lg group-hover:bg-emerald-100 group-hover:text-emerald-700 transition-colors">
+                                                    {{ $siswa->total_nilai > 0 ?$siswa->total_nilai : '-' }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
-                    <span class="text-[10px] font-extrabold text-teal-600 bg-white px-2.5 py-1 rounded-lg border border-teal-100 uppercase tracking-wider">Ekskul</span>
                 </div>
-                <h3 class="text-[15px] font-extrabold text-gray-900 group-hover:text-teal-700 transition-colors">Ekstrakurikuler</h3>
-                <p class="text-[11px] text-gray-500 mt-1 font-medium">Input predikat ekskul siswa.</p>
-            </a>
-
-            <!-- Card Wali 3: Catatan -->
-            <a href="#" class="relative block p-5 bg-gradient-to-b from-white to-cyan-50/30 border border-cyan-100 rounded-2xl shadow-sm hover:shadow-md hover:border-cyan-300 transition-all duration-300 overflow-hidden group">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="w-10 h-10 rounded-xl bg-white text-cyan-600 flex items-center justify-center border border-cyan-100 shadow-sm group-hover:bg-cyan-600 group-hover:text-white transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                    </div>
-                    <span class="text-[10px] font-extrabold text-cyan-600 bg-white px-2.5 py-1 rounded-lg border border-cyan-100 uppercase tracking-wider">Evaluasi</span>
-                </div>
-                <h3 class="text-[15px] font-extrabold text-gray-900 group-hover:text-cyan-700 transition-colors">Catatan Wali Kelas</h3>
-                <p class="text-[11px] text-gray-500 mt-1 font-medium">Motivasi & evaluasi siswa.</p>
-            </a>
-
-            <!-- Card Wali 4: Cetak Rapor (Spesial Highlight) -->
-            <a href="{{ route('erapor.cetakrapor') }}" class="relative block p-5 bg-emerald-600 border border-emerald-700 rounded-2xl shadow-md hover:shadow-lg hover:bg-emerald-700 transition-all duration-300 overflow-hidden group">
-                <!-- Aksen Cahaya Putih Transparan -->
-                <div class="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full group-hover:scale-125 transition-transform duration-500"></div>
-                <div class="relative flex items-center justify-between mb-4">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center border border-emerald-400 shadow-inner group-hover:bg-white group-hover:text-emerald-700 transition-colors">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4h10z"></path></svg>
-                    </div>
-                    <span class="text-[10px] font-extrabold text-emerald-900 bg-emerald-300 px-2.5 py-1 rounded-lg uppercase tracking-wider">Finalisasi</span>
-                </div>
-                <div class="relative">
-                    <h3 class="text-[15px] font-extrabold text-white">Cetak Leger & Rapor</h3>
-                    <p class="text-[11px] text-emerald-100 mt-1 font-medium">Generate dokumen akhir kelas.</p>
-                </div>
-            </a>
-        </div>
-    @endif
-
-    <!-- INFORMASI TAMBAHAN / PENGUMUMAN -->
-    <div class="mt-12 bg-amber-50 border border-amber-100 rounded-2xl p-5 sm:p-6 flex items-start gap-4">
-        <div class="w-12 h-12 shrink-0 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center border border-amber-200">
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-        </div>
-        <div>
-            <h3 class="text-sm font-extrabold text-amber-900">Informasi Pengisian E-Rapor</h3>
-            <p class="text-[13px] text-amber-800 mt-1.5 leading-relaxed font-medium">
-                Batas akhir pengisian nilai akademik dan deskripsi ketercapaian kompetensi menyesuaikan dengan kalender akademik. Pastikan seluruh nilai telah diinput sebelum wali kelas melakukan finalisasi dan cetak rapor.
-            </p>
+            @endforeach
         </div>
     </div>
+
+    <!-- SCRIPT PENGATUR PINDAH KELAS, FILTER & WA -->
+    <script>
+        function gantiKelasRanking() {
+            let kelasId = document.getElementById('pilih_kelas_ranking').value;
+            
+            // 1. Sembunyikan semua card
+            let allCards = document.querySelectorAll('.card-ranking-item');
+            allCards.forEach(card => {
+                card.classList.add('hidden');
+                card.classList.remove('flex', 'flex-col', 'lg:flex-row'); // Cabut class flex
+            });
+
+            // 2. Tampilkan card yang dipilih
+            let selectedCard = document.getElementById('card_ranking_' + kelasId);
+            if(selectedCard) {
+                selectedCard.classList.remove('hidden');
+                selectedCard.classList.add('flex', 'flex-col', 'lg:flex-row');
+            }
+        }
+
+        function ubahLimit(kelasId) {
+            let limit = document.getElementById('select_limit_' + kelasId).value;
+            let rows = document.querySelectorAll('.row-siswa-' + kelasId);
+            
+            rows.forEach((row, index) => {
+                if (limit === 'semua' || index < parseInt(limit)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        function shareWA(kelasId, namaKelas) {
+            let limit = document.getElementById('select_limit_' + kelasId).value;
+            let rows = document.querySelectorAll('.row-siswa-' + kelasId);
+            
+            let teks = `*RANKING SEMENTARA KELAS ${namaKelas.toUpperCase()}*\n\n`;
+            
+            rows.forEach((row, index) => {
+                if (limit === 'semua' || index < parseInt(limit)) {
+                    let rank = row.getAttribute('data-rank');
+                    let nama = row.getAttribute('data-nama');
+                    let nilai = row.getAttribute('data-nilai');
+                    
+                    if (parseInt(nilai) > 0) {
+                        teks += `${rank}. ${nama} - Total: ${nilai}\n`;
+                    }
+                }
+            });
+            
+            teks += `\n_Digenerate otomatis dari E-Rapor Si-Mandaka_`;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(teks)}`, '_blank');
+        }
+    </script>
+    @endif
+    <!-- ======================================================= -->
 @endsection

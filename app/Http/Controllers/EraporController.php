@@ -84,16 +84,77 @@ class EraporController extends Controller
         return back()->with('error', 'Email/Username atau Password salah!');
     }
 
-    // 3. Tampilkan Dashboard E-Rapor
+   // 3. Tampilkan Dashboard E-Rapor
     public function dashboard()
     {
         $user = auth()->user();
         
         $role_raw = is_array($user->role) ? $user->role[0] : $user->role;
         $role = strtolower($role_raw);
-        $is_walikelas = $this->cekWaliKelas($user); // Panggil fungsi pintar kita
+        $is_walikelas = method_exists($this, 'cekWaliKelas') ? $this->cekWaliKelas($user) : false; 
 
-        return view('erapor.dashboard', compact('role', 'is_walikelas'));
+        // 🌟 FITUR BARU: WIDGET PROGRES & RANKING (SEMUA KELAS - SUPER CEPAT)
+        $data_ranking_kelas = [];
+
+        if ($role == 'guru' || $role == 'admin') {
+            $nama_user = $user->nama_lengkap ?? $user->name ?? '';
+            $guru = \Illuminate\Support\Facades\DB::table('gurus')->where('nama_lengkap', $nama_user)->first();
+            $guru_id_asli = $guru ? $guru->id : $user->id;
+
+            // 1. Ambil Semua Kelas & Siswa
+            // 1. Ambil Semua Kelas & Siswa (Tanpa order by tingkat)
+            $semua_kelas = \App\Models\Kelas::orderBy('nama_kelas', 'asc')->get();
+            $semua_siswa = \Illuminate\Support\Facades\DB::table('siswas')->get()->groupBy('kelas_id');
+            
+            // 2. QUERY OPTIMASI: Ambil total nilai seluruh siswa se-sekolah dalam 1 tarikan (Mencegah Lemot)
+            $semua_nilai = \Illuminate\Support\Facades\DB::table('penilaian_akhirs')
+                ->select('siswa_id', \Illuminate\Support\Facades\DB::raw('SUM(nilai_akhir) as total_nilai'))
+                ->where('nilai_akhir', '>', 0)
+                ->groupBy('siswa_id')
+                ->get()
+                ->keyBy('siswa_id');
+
+            foreach ($semua_kelas as $kelas) {
+                // Tandai mana yang kelas perwaliannya sendiri
+                $is_my_class = ($kelas->wali_kelas_id == $guru_id_asli || $kelas->wali_kelas_id == $user->id);
+                
+                $siswas = $semua_siswa->get($kelas->id, collect([]));
+                $jumlah_sudah_dinilai = 0;
+                $siswa_ranking = [];
+
+                foreach ($siswas as $siswa) {
+                    // Ambil nilai dari hasil tarikan super cepat
+                    $nilai_siswa = $semua_nilai->get($siswa->id);
+                    $total_nilai = $nilai_siswa ? $nilai_siswa->total_nilai : 0;
+
+                    if ($total_nilai > 0) {
+                        $jumlah_sudah_dinilai++;
+                    }
+
+                    $siswa->total_nilai = $total_nilai;
+                    $siswa_ranking[] = $siswa;
+                }
+
+                // Urutkan Ranking
+                $siswa_ranking = collect($siswa_ranking)->sortByDesc('total_nilai')->values();
+                foreach ($siswa_ranking as $index => $s) {
+                    $s->ranking = $index + 1;
+                }
+
+                $data_ranking_kelas[] = (object) [
+                    'kelas' => $kelas,
+                    'is_my_class' => $is_my_class,
+                    'total_siswa' => count($siswas),
+                    'jumlah_sudah_dinilai' => $jumlah_sudah_dinilai,
+                    'ranking' => $siswa_ranking
+                ];
+            }
+
+            // Urutkan Array: Kelas Perwalian Sendiri ditaruh Paling Atas (Bintang 1)
+            $data_ranking_kelas = collect($data_ranking_kelas)->sortByDesc('is_my_class')->values()->all();
+        }
+
+        return view('erapor.dashboard', compact('role', 'is_walikelas', 'data_ranking_kelas'));
     }
 
     // 4. Proses Keluar (Logout) Khusus E-Rapor
