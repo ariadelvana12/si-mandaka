@@ -2305,7 +2305,7 @@ class EraporController extends Controller
         }
 
         // Setup PDF
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.walas.rapor.kelengkapan', compact('siswa', 'kelas', 'sekolah'));
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.walas.rapor.kelengkapan', compact('siswa', 'kelas', 'sekolah'))->setOptions(['isRemoteEnabled' => true]);
         
         // Atur Kertas
         if ($jenisKertas == 'F4') {
@@ -2386,10 +2386,10 @@ class EraporController extends Controller
         }
 
     
-        // Setup PDF
+        // Setup PDF dengan Izin Akses Font External (isRemoteEnabled)
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('erapor.walas.rapor.semester', compact(
             'siswa', 'kelas', 'sekolah', 'ta_aktif', 'mapels', 'nilais', 'ekskuls', 'kokurikulers', 'kehadiran', 'catatan'
-        ));
+        ))->setOptions(['isRemoteEnabled' => true]);
         
         // Atur Kertas
         if ($jenisKertas == 'F4') {

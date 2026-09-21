@@ -4,7 +4,7 @@
 @section('content')
     <div class="mb-8">
         <h1 class="text-2xl font-bold text-gray-900">Pengaturan & Cover E-Rapor</h1>
-        <p class="text-sm text-gray-500 font-medium mt-1">Kelola identitas sekolah dan desain halaman sampul Rapor.</p>
+        <p class="text-sm text-gray-500 font-medium mt-1">Kelola identitas sekolah, desain halaman sampul Rapor, dan Titi Mangsa (Tanggal Cetak).</p>
     </div>
 
     @if(session('success'))
@@ -109,6 +109,28 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- ============================== -->
+                <!-- 🌟 BLOK BARU: TITI MANGSA RAPOR -->
+                <!-- ============================== -->
+                <div class="mt-10 p-6 bg-slate-50 border border-slate-200 rounded-xl">
+                    <h3 class="font-bold text-gray-900 border-b border-slate-300 pb-2 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        Titi Mangsa Cetak Rapor (Tanggal Pembagian)
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">Tempat Cetak (Kota/Kab)</label>
+                            <input type="text" name="tempat_cetak" value="{{ $sekolah->tempat_cetak ?? 'Cicalengka' }}" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all" placeholder="Contoh: Cicalengka">
+                            <p class="text-[10px] text-gray-400 mt-1">Akan tampil di atas tanda tangan Wali Kelas (Misal: <b>Cicalengka</b>, 20 Desember 2026).</p>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">Tanggal Cetak</label>
+                            <input type="date" name="tanggal_cetak" value="{{ $sekolah->tanggal_cetak ?? '' }}" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all">
+                            <p class="text-[10px] text-gray-400 mt-1">Biarkan kosong jika ingin otomatis memakai <b>tanggal hari ini</b> saat dicetak.</p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- ============================== -->
@@ -162,6 +184,13 @@
                         <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
                             <h3 class="font-bold text-gray-900 border-b border-gray-300 pb-2 mb-4">4. Teks Footer Bawah (Kementerian)</h3>
                             <textarea name="kementerian_teks" rows="3" placeholder="KEMENTERIAN PENDIDIKAN, KEBUDAYAAN...&#10;REPUBLIK INDONESIA" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-xl text-sm outline-none">{{ $sekolah->kementerian_teks ?? "KEMENTERIAN PENDIDIKAN, KEBUDAYAAN,\nRISET DAN TEKNOLOGI\nREPUBLIK INDONESIA" }}</textarea>
+                        </div>
+                        <!-- Tambahkan ini di bawah kotak 4. Teks Footer Bawah -->
+                        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                            <h3 class="font-bold text-gray-900 border-b border-gray-300 pb-2 mb-4">5. Teks Judul Dalam Rapor</h3>
+                            <!-- Ubah input menjadi textarea agar bisa di-Enter -->
+                            <textarea name="teks_judul_rapor" rows="2" class="w-full px-4 py-2 bg-white border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all text-center">{{ $sekolah->teks_judul_rapor ?? 'LAPORAN HASIL BELAJAR' }}</textarea>
+                            <p class="text-[10px] text-gray-400 mt-1">*Tekan <b>Enter</b> untuk memotong kalimat agar turun ke baris bawah.</p>
                         </div>
                     </div>
 

@@ -4,9 +4,23 @@
     <meta charset="UTF-8">
     <title>Rapor Semester - {{ $siswa->nama_lengkap ?? $siswa->nama }}</title>
     <style>
-        /* Konfigurasi Kertas dan Margin Fix */
-        @page { margin: 1.5cm; }
-        body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; color: #000; line-height: 1.3; }
+        /* ======================================================== */
+        /* 1. SETUP KERTAS & MARGIN (SOLUSI A4 LUBER) */
+        /* ======================================================== */
+        @page {
+            /* Memperkecil margin agar A4 punya ruang lebih luas mirip F4 */
+            margin: 1.5cm 1.5cm 1.5cm 1.5cm; 
+        }
+
+        /* ======================================================== */
+        /* 2. SETUP FONT TIMES NEW ROMAN */
+        /* ======================================================== */
+        body {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 11pt; /* Ukuran pas, tidak terlalu besar/kecil */
+            color: #000;
+            line-height: 1.3;
+        }
         
         .page-break { page-break-after: always; }
         .center { text-align: center; }
@@ -16,8 +30,27 @@
         .header-table { width: 100%; margin-bottom: 20px; font-size: 11pt; border-collapse: collapse; }
         .header-table td { padding: 3px 0; vertical-align: top; border: none; }
         
-        .judul-rapor { font-size: 14pt; font-weight: bold; text-align: center; margin: 20px 0 15px 0; text-transform: uppercase; }
+        /* Judul Rapor bisa di-Enter */
+        .judul-rapor { font-size: 14pt; font-weight: bold; text-align: center; margin: 20px 0 15px 0; text-transform: uppercase; line-height: 1.2; }
         
+        /* ======================================================== */
+        /* 3. ANTI-TERPOTONG UNTUK TABEL (Mencegah Tabel Terbelah Dua) */
+        /* ======================================================== */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            page-break-inside: auto;
+        }
+        tr {
+            /* Perintah wajib agar baris tabel turun utuh, tidak terpotong di tengah huruf */
+            page-break-inside: avoid !important;
+            page-break-after: auto;
+        }
+        thead {
+            /* Mengulang Header/Judul Tabel otomatis jika turun ke halaman 2 */
+            display: table-header-group;
+        }
+
         /* Tabel Utama (Nilai & Capaian) Terkunci (Fixed) */
         .tabel-nilai { width: 100%; border-collapse: collapse; margin-bottom: 10px; table-layout: fixed; }
         .tabel-nilai th, .tabel-nilai td { border: 1px solid #000; padding: 6px; vertical-align: middle; word-wrap: break-word; }
@@ -43,8 +76,13 @@
         .box-title { font-weight: bold; margin-bottom: 5px; margin-top: 15px; }
         .box-catatan { border: 1px solid #000; padding: 10px; min-height: 60px; font-style: italic; text-align: justify; }
 
-        /* Mencegah baris tabel terpotong di tengah halaman */
-        tr { page-break-inside: avoid; }
+        /* ======================================================== */
+        /* 4. ANTI-TERPOTONG UNTUK TANDA TANGAN */
+        /* ======================================================== */
+        .tanda-tangan-box {
+            /* Memastikan blok tanda tangan turun utuh ke halaman 2 jika di halaman 1 tidak muat */
+            page-break-inside: avoid !important; 
+        }
 
         /* Footer Halaman Bawah */
         .footer-table { width: 100%; position: fixed; bottom: -20px; border-top: 1px solid #000; padding-top: 5px; font-size: 9pt; font-style: italic; }
@@ -85,7 +123,8 @@
         </tr>
     </table>
 
-    <div class="judul-rapor">LAPORAN HASIL BELAJAR</div>
+    <!-- JUDUL RAPOR BISA DI ENTER -->
+    <div class="judul-rapor">{!! nl2br(e(strtoupper($sekolah->teks_judul_rapor ?? 'LAPORAN HASIL BELAJAR'))) !!}</div>
 
     <!-- LOGIKA FILTER & PENGURUTAN MAPEL BERDASARKAN TINGKAT KELAS -->
     @php
@@ -239,37 +278,43 @@
     <div class="box-title">Tanggapan Orang Tua/Wali Murid</div>
     <div class="box-catatan" style="margin-bottom: 30px;"></div>
 
-    <!-- Tanda Tangan Sesuai Standar Layout Rapor -->
-    <table style="width: 100%; border-collapse: collapse; text-align: center; font-size: 11pt; page-break-inside: avoid; margin-top: 15px;">
-        <tr>
-            <td width="35%" style="border: none; vertical-align: top;">
-                <br> <!-- Spasi agar sejajar dengan tanggal Cicalengka di kanan -->
-                Mengetahui,<br>
-                Orang Tua/Wali
-                <br><br><br><br><br>
-                <strong>.......................................</strong>
-            </td>
-            <td width="30%" style="border: none; vertical-align: top;">
-                <!-- Ruang Kosong di Tengah Atas -->
-            </td>
-            <td width="35%" style="border: none; vertical-align: top;">
-                Cicalengka, {{ date('d F Y') }}<br>
-                Wali Kelas
-                <br><br><br><br><br>
-                <strong><u>{{ $kelas->walikelas->nama_lengkap ?? $kelas->walikelas->name ?? '.......................................' }}</u></strong><br>
-                NIP. {{ $kelas->walikelas->nip ?? '-' }}
-            </td>
-        </tr>
-        <tr>
-            <td colspan="3" style="border: none; padding-top: 25px; vertical-align: top;">
-                Mengetahui,<br>
-                Kepala Sekolah
-                <br><br><br><br><br>
-                <strong><u>{{ $sekolah->nama_kepsek ?? 'Angga Sofyan Pranatha, S.E., M.M.' }}</u></strong><br>
-                NIP. {{ $sekolah->nip_kepsek ?? '-' }}
-            </td>
-        </tr>
-    </table>
+    <!-- ============================================================== -->
+    <!-- 🌟 BUNGKUS TANDA TANGAN AGAR TIDAK TERBELAH DI KERTAS A4 -->
+    <!-- ============================================================== -->
+    <div class="tanda-tangan-box">
+        <!-- Tanda Tangan Sesuai Standar Layout Rapor -->
+        <table style="width: 100%; border-collapse: collapse; text-align: center; font-size: 11pt; border: none;">
+            <tr>
+                <td width="35%" style="border: none; vertical-align: top;">
+                    <br> <!-- Spasi agar sejajar dengan tanggal Cicalengka di kanan -->
+                    Mengetahui,<br>
+                    Orang Tua/Wali
+                    <br><br><br><br><br>
+                    <strong>.......................................</strong>
+                </td>
+                <td width="30%" style="border: none; vertical-align: top;">
+                    <!-- Ruang Kosong di Tengah Atas -->
+                </td>
+                <td width="35%" style="border: none; vertical-align: top;">
+                    {{ $sekolah->tempat_cetak ?? 'Cicalengka' }}, 
+                    {{ $sekolah->tanggal_cetak ? \Carbon\Carbon::parse($sekolah->tanggal_cetak)->translatedFormat('d F Y') : date('d F Y') }}<br>
+                    Wali Kelas
+                    <br><br><br><br><br>
+                    <strong><u>{{ $kelas->walikelas->nama_lengkap ?? $kelas->walikelas->name ?? '.......................................' }}</u></strong><br>
+                    NIP. {{ $kelas->walikelas->nip ?? '-' }}
+                </td>
+            </tr>
+            <tr>
+                <td colspan="3" style="border: none; padding-top: 25px; vertical-align: top;">
+                    Mengetahui,<br>
+                    Kepala Sekolah
+                    <br><br><br><br><br>
+                    <strong><u>{{ $sekolah->nama_kepsek ?? 'Angga Sofyan Pranatha, S.E., M.M.' }}</u></strong><br>
+                    NIP. {{ $sekolah->nip_kepsek ?? '-' }}
+                </td>
+            </tr>
+        </table>
+    </div>
 
 </body>
-</html>
+</html>z
