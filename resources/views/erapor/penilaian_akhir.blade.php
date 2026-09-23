@@ -217,7 +217,6 @@
     </div>
 </div>
 
-<!-- ========================================== -->
 <!-- 🌟 JAVASCRIPT: LOGIKA DINAMIS -->
 <!-- ========================================== -->
 <script>
@@ -233,7 +232,7 @@
         setTimeout(() => { modal.classList.add('hidden'); }, 200);
     }
 
-    function bukaModalNilai(mapelId, kelasId, mapelNama, kelasNama, dataSiswa, nilaiKelas) {
+    function bukaModalNilai(mapelId, kelasId, mapelNama, kelasNama, rawDataSiswa, rawNilaiKelas) {
         document.getElementById('form-mapel-id').value = mapelId;
         document.getElementById('form-kelas-id').value = kelasId;
         document.getElementById('form-batas-kktp').value = document.getElementById('kktp-minimal').value;
@@ -242,6 +241,18 @@
         
         const tbody = document.getElementById('tbody-nilai');
         tbody.innerHTML = '';
+
+        // 🌟 PERBAIKAN KRUSIAL: Parsing JSON
+        let dataSiswa = [];
+        let nilaiKelas = [];
+        try {
+            // Karena data dari Controller sudah diamankan dengan htmlspecialchars, 
+            // string harus dikembalikan jadi Object Array
+            dataSiswa = typeof rawDataSiswa === 'string' ? JSON.parse(rawDataSiswa) : rawDataSiswa;
+            nilaiKelas = typeof rawNilaiKelas === 'string' ? JSON.parse(rawNilaiKelas) : rawNilaiKelas;
+        } catch (e) {
+            console.error("Gagal parsing JSON:", e);
+        }
 
         if (dataSiswa.length === 0) {
             tbody.innerHTML = '<tr><td colspan="3" class="px-6 py-4 text-center text-sm text-gray-500 font-medium">Belum ada data siswa di kelas ini.</td></tr>';
@@ -265,13 +276,21 @@
         bukaModal('modal-nilai');
     }
 
-    function bukaModalCapaian(mapelNama, kelasNama, dataSiswa, nilaiKelas, kumpulanTp) {
+    function bukaModalCapaian(mapelNama, kelasNama, rawDataSiswa, rawNilaiKelas, kumpulanTp) {
         document.getElementById('title-modal-capaian').innerText = mapelNama + " — " + kelasNama;
-        
         let kktpMinimal = parseInt(document.getElementById('kktp-minimal').value) || 75;
-
         const tbody = document.getElementById('tbody-capaian');
         tbody.innerHTML = '';
+
+        // 🌟 PERBAIKAN KRUSIAL: Parsing JSON
+        let dataSiswa = [];
+        let nilaiKelas = [];
+        try {
+            dataSiswa = typeof rawDataSiswa === 'string' ? JSON.parse(rawDataSiswa) : rawDataSiswa;
+            nilaiKelas = typeof rawNilaiKelas === 'string' ? JSON.parse(rawNilaiKelas) : rawNilaiKelas;
+        } catch (e) {
+            console.error("Gagal parsing JSON:", e);
+        }
 
         if (dataSiswa.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500 font-medium">Belum ada data siswa di kelas ini.</td></tr>';

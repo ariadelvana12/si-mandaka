@@ -1145,7 +1145,7 @@ class EraporController extends Controller
         $user = auth()->user();
         $roleArr = is_array($user->role) ? $user->role : json_decode($user->role, true) ?? [$user->role];
         $role = strtolower($roleArr[0] ?? '');
-        $is_walikelas = $this->cekWaliKelas($user);
+        $is_walikelas = method_exists($this, 'cekWaliKelas') ? $this->cekWaliKelas($user) : false;
 
         if ($role != 'guru' && $role != 'admin') {
             return redirect('/e-rapor/dashboard')->with('error', 'Akses Ditolak!');
@@ -1158,10 +1158,14 @@ class EraporController extends Controller
             if ($guru) { $guru_id_asli = $guru->id; }
         }
 
+        // 🌟 PERBAIKAN: Gunakan Eager Loading ('kelas.siswas') agar data siswa ditarik paksa
+        // dan langsung diurutkan berdasarkan abjad nama.
         $mapels = \App\Models\MataPelajaran::whereHas('kelas', function($query) use ($guru_id_asli, $user) {
                 $query->where('kelas_mata_pelajaran.guru_id', $guru_id_asli)->orWhere('kelas_mata_pelajaran.guru_id', $user->id);
             })->with(['kelas' => function($query) use ($guru_id_asli, $user) {
                 $query->where('kelas_mata_pelajaran.guru_id', $guru_id_asli)->orWhere('kelas_mata_pelajaran.guru_id', $user->id);
+            }, 'kelas.siswas' => function($q) {
+                $q->orderBy('nama_lengkap', 'asc'); // Urutkan siswa dari A-Z
             }])->get();
             
         $tujuan_list = \App\Models\TujuanPembelajaran::where('guru_id', $user->id)->where('is_active', true)->get();
@@ -1171,6 +1175,7 @@ class EraporController extends Controller
 
         return view('erapor.penilaian_akhir', compact('role', 'is_walikelas', 'mapels', 'tujuan_list', 'nilai_list', 'user'));
     }
+    
    public function simpanNilaiAkhir(Request $request)
     {
         $user = auth()->user();
