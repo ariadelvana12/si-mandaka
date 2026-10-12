@@ -244,11 +244,9 @@
                     <td>{{ $eks->keterangan }}</td>
                 </tr>
             @empty
+                <!-- 🌟 FIX: Teks Hardcode Pramuka Dihapus! -->
                 <tr>
-                    <td class="center">1</td>
-                    <td>Pramuka</td>
-                    <td class="center">Baik</td>
-                    <td>Konsisten hadir, namun perlu lebih percaya diri saat unjuk bakat.</td>
+                    <td colspan="4" class="center">Belum ada data kegiatan ekstrakurikuler.</td>
                 </tr>
             @endforelse
         </tbody>
@@ -317,4 +315,4 @@
     </div>
 
 </body>
-</html>z
+</html>

@@ -12,7 +12,9 @@ use App\Http\Controllers\KehadiranController;
 use App\Http\Controllers\AlumniController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\PklController;
-use App\Http\Controllers\EraporController; // <-- Pastikan ini sudah ada
+use App\Http\Controllers\EraporController;
+use App\Http\Controllers\MacaController; // <-- 🌟 DITAMBAHKAN
+use App\Http\Controllers\PresensiController; // <-- 🌟 DITAMBAHKAN
 
 // ==========================================
 // 0. RUTE PUBLIK (Bisa diakses siapa saja dari luar)
@@ -42,6 +44,10 @@ Route::middleware('guest')->group(function () {
     // 🌟 JALUR KHUSUS E-RAPOR (LOGIN)
     Route::get('/e-rapor/login', [EraporController::class, 'showLogin'])->name('erapor.login');
     Route::post('/e-rapor/login', [EraporController::class, 'prosesLogin']);
+
+    // 🌟 JALUR KHUSUS RUANG MACA (LOGIN)
+    Route::get('/ruang-maca/login', [MacaController::class, 'showLogin'])->name('maca.login');
+    Route::post('/ruang-maca/proses-login', [MacaController::class, 'prosesLogin']);
 });
 
 // ==========================================
@@ -55,7 +61,14 @@ Route::middleware('auth')->group(function () {
     // Rute Halaman Utama Dashboard Si-Mandaka
     Route::get('/dashboard', function () { return view('dashboard'); });
 
-    // 🌟 DASHBOARD KHUSUS E-RAPOR
+    // 🌟 RUTE RUANG MACA & PRESENSI (SUDAH DIPINDAHKAN KE DALAM AUTH) 🌟
+    Route::get('/ruang-maca', [MacaController::class, 'dashboard']);
+    Route::post('/ruang-maca/logout', [MacaController::class, 'logout'])->name('maca.logout');
+    Route::get('/presensi', [PresensiController::class, 'index']); // (Pastikan Abang sudah membuat PresensiController)
+    
+    // =======================================================
+    // 🌟 RUTE KHUSUS E-RAPOR 
+    // =======================================================
     Route::get('/e-rapor/dashboard', [EraporController::class, 'dashboard'])->name('erapor.dashboard');
     Route::post('/e-rapor/logout', [EraporController::class, 'logout'])->name('erapor.logout');
     Route::get('/e-rapor/pengguna', [EraporController::class, 'dataPengguna'])->name('erapor.pengguna');
@@ -66,8 +79,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/e-rapor/kehadiran', [EraporController::class, 'dataKehadiran'])->name('erapor.kehadiran');
     Route::get('/e-rapor/kehadiran/pdf/{kelas_id}', [EraporController::class, 'exportPdfKehadiran'])->name('erapor.kehadiran.pdf');
 
-    
-    // Rute Edit, Delete, dan Mapping
+    // Rute Edit, Delete, dan Mapping E-Rapor
     Route::put('/e-rapor/ekstrakurikuler/{id}', [EraporController::class, 'updateEkstrakurikuler'])->name('erapor.ekstrakurikuler.update');
     Route::delete('/e-rapor/ekstrakurikuler/{id}', [EraporController::class, 'destroyEkstrakurikuler'])->name('erapor.ekstrakurikuler.destroy');
     Route::get('/e-rapor/ekstrakurikuler/{id}/mapping', [EraporController::class, 'mappingEkstrakurikuler'])->name('erapor.ekstrakurikuler.mapping');
@@ -75,7 +87,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/e-rapor/kelas', [EraporController::class, 'dataKelas'])->name('erapor.kelas');
     Route::get('/e-rapor/guru', [EraporController::class, 'dataGuru'])->name('erapor.guru');
     Route::get('/e-rapor/siswa', [EraporController::class, 'dataSiswa'])->name('erapor.siswa');
-
 
     // 🌟 RUTE DIMENSI PROFIL (P5)
     Route::get('/e-rapor/dimensi', [EraporController::class, 'dataDimensi'])->name('erapor.dimensi');
@@ -105,115 +116,80 @@ Route::middleware('auth')->group(function () {
     Route::post('/e-rapor/kelompok/{id}/kegiatan', [EraporController::class, 'storeKegiatanKelompok'])->name('erapor.kelompok.kegiatan.store');
     Route::delete('/e-rapor/kelompok/{id}/kegiatan/{kegiatan_id}', [EraporController::class, 'destroyKegiatanKelompok'])->name('erapor.kelompok.kegiatan.destroy');
 
-    // ====================================================================
     // 🌟 RUTE RAPORT & LEGER NILAI
-    // ====================================================================
     Route::get('/e-rapor/leger', [EraporController::class, 'legerNilai'])->name('erapor.leger');
     Route::get('/e-rapor/leger/{kelas_id}', [EraporController::class, 'detailLeger'])->name('erapor.leger.detail');
-    
-    // Rute Export (Akan kita buat fungsionalitasnya di Tahap 2)
     Route::get('/e-rapor/leger/{kelas_id}/pdf', [EraporController::class, 'exportLegerPdf'])->name('erapor.leger.pdf');
     Route::get('/e-rapor/leger/{kelas_id}/excel', [EraporController::class, 'exportLegerExcel'])->name('erapor.leger.excel');
     
-    // ====================================================================
     // 🌟 RUTE CETAK RAPOR
-    // ====================================================================
     Route::get('/e-rapor/cetakrapor', [EraporController::class, 'cetakRapor'])->name('erapor.cetakrapor');
     Route::get('/e-rapor/cetakrapor/{kelas_id}', [EraporController::class, 'detailCetakRapor'])->name('erapor.cetakrapor.detail');
-    
-    // Rute Generate PDF (Logikanya akan kita buat di Tahap 2)
     Route::get('/e-rapor/cetakrapor/kelengkapan/{siswa_id}', [EraporController::class, 'pdfKelengkapan'])->name('erapor.cetakrapor.kelengkapan');
     Route::get('/e-rapor/cetakrapor/semester/{siswa_id}', [EraporController::class, 'pdfSemester'])->name('erapor.cetakrapor.semester');
 
-    Route::get('/e-rapor/tujuan-pembelajaran', [\App\Http\Controllers\EraporController::class, 'tujuanPembelajaran'])->name('erapor.tujuan_pembelajaran');
-    Route::post('/e-rapor/tujuan-pembelajaran/simpan', [\App\Http\Controllers\EraporController::class, 'simpanTujuanPembelajaran'])->name('erapor.simpan_tujuan');
-    Route::get('/e-rapor/penilaian-akhir', [\App\Http\Controllers\EraporController::class, 'penilaianAkhir'])->name('erapor.penilaian_akhir');
-    Route::post('/e-rapor/penilaian-akhir/simpan', [\App\Http\Controllers\EraporController::class, 'simpanNilaiAkhir'])->name('erapor.simpan_nilai');
+    Route::get('/e-rapor/tujuan-pembelajaran', [EraporController::class, 'tujuanPembelajaran'])->name('erapor.tujuan_pembelajaran');
+    Route::post('/e-rapor/tujuan-pembelajaran/simpan', [EraporController::class, 'simpanTujuanPembelajaran'])->name('erapor.simpan_tujuan');
+    Route::get('/e-rapor/penilaian-akhir', [EraporController::class, 'penilaianAkhir'])->name('erapor.penilaian_akhir');
+    Route::post('/e-rapor/penilaian-akhir/simpan', [EraporController::class, 'simpanNilaiAkhir'])->name('erapor.simpan_nilai');
     
-    Route::get('/e-rapor/walas/kokurikuler', [\App\Http\Controllers\EraporController::class, 'walasKokurikuler'])->name('erapor.walas.kokurikuler');
-    Route::get('/e-rapor/walas/kokurikuler/{id}/anggota', [\App\Http\Controllers\EraporController::class, 'anggotaKokurikuler'])->name('erapor.walas.kokurikuler.anggota');
-    Route::get('/e-rapor/walas/kokurikuler/{id}/kegiatan', [\App\Http\Controllers\EraporController::class, 'kegiatanKokurikuler'])->name('erapor.walas.kokurikuler.kegiatan');
-    Route::post('/e-rapor/walas/kokurikuler/{id}/kegiatan/simpan', [\App\Http\Controllers\EraporController::class, 'simpanKegiatanKelompok'])->name('erapor.walas.kokurikuler.kegiatan.simpan');
-    Route::post('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/hapus', [\App\Http\Controllers\EraporController::class, 'hapusKegiatanKelompok'])->name('erapor.walas.kokurikuler.kegiatan.hapus');
-    Route::get('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/capaian', [\App\Http\Controllers\EraporController::class, 'capaianAkhirKokurikuler'])->name('erapor.walas.kokurikuler.capaian');
-    Route::post('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/capaian/simpan', [\App\Http\Controllers\EraporController::class, 'simpanCapaianAkhirKokurikuler'])->name('erapor.walas.kokurikuler.capaian.simpan');
-    Route::post('/e-rapor/walas/kokurikuler/capaian/{id}/hapus', [\App\Http\Controllers\EraporController::class, 'hapusCapaianAkhirKokurikuler'])->name('erapor.walas.kokurikuler.capaian.hapus');
+    Route::get('/e-rapor/walas/kokurikuler', [EraporController::class, 'walasKokurikuler'])->name('erapor.walas.kokurikuler');
+    Route::get('/e-rapor/walas/kokurikuler/{id}/anggota', [EraporController::class, 'anggotaKokurikuler'])->name('erapor.walas.kokurikuler.anggota');
+    Route::get('/e-rapor/walas/kokurikuler/{id}/kegiatan', [EraporController::class, 'kegiatanKokurikuler'])->name('erapor.walas.kokurikuler.kegiatan');
+    Route::post('/e-rapor/walas/kokurikuler/{id}/kegiatan/simpan', [EraporController::class, 'simpanKegiatanKelompok'])->name('erapor.walas.kokurikuler.kegiatan.simpan');
+    Route::post('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/hapus', [EraporController::class, 'hapusKegiatanKelompok'])->name('erapor.walas.kokurikuler.kegiatan.hapus');
+    Route::get('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/capaian', [EraporController::class, 'capaianAkhirKokurikuler'])->name('erapor.walas.kokurikuler.capaian');
+    Route::post('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/capaian/simpan', [EraporController::class, 'simpanCapaianAkhirKokurikuler'])->name('erapor.walas.kokurikuler.capaian.simpan');
+    Route::post('/e-rapor/walas/kokurikuler/capaian/{id}/hapus', [EraporController::class, 'hapusCapaianAkhirKokurikuler'])->name('erapor.walas.kokurikuler.capaian.hapus');
+    Route::get('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/nilai', [EraporController::class, 'nilaiKokurikuler'])->name('erapor.walas.kokurikuler.nilai');
+    Route::post('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/nilai/simpan', [EraporController::class, 'simpanNilaiKokurikuler'])->name('erapor.walas.kokurikuler.nilai.simpan');
+    Route::get('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/deskripsi', [EraporController::class, 'deskripsiKokurikuler'])->name('erapor.walas.kokurikuler.deskripsi');
+    Route::post('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/deskripsi/simpan', [EraporController::class, 'simpanDeskripsiKokurikuler'])->name('erapor.walas.kokurikuler.deskripsi.simpan');
+    Route::post('/e-rapor/walas/kokurikuler/capaian/{id}/update', [EraporController::class, 'updateCapaianAkhirKokurikuler'])->name('erapor.walas.kokurikuler.capaian.update');
 
-    Route::get('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/nilai', [\App\Http\Controllers\EraporController::class, 'nilaiKokurikuler'])->name('erapor.walas.kokurikuler.nilai');
-Route::post('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/nilai/simpan', [\App\Http\Controllers\EraporController::class, 'simpanNilaiKokurikuler'])->name('erapor.walas.kokurikuler.nilai.simpan');
+    Route::get('/e-rapor/pembina/ekstrakurikuler', [EraporController::class, 'pembinaEkskul'])->name('erapor.pembina.ekskul');
+    Route::get('/e-rapor/pembina/ekstrakurikuler/{id}/anggota', [EraporController::class, 'kelolaAnggotaEkskul'])->name('erapor.pembina.ekskul.anggota');
+    Route::post('/e-rapor/pembina/ekstrakurikuler/{id}/simpan-nilai', [EraporController::class, 'simpanNilaiEkskul'])->name('erapor.pembina.ekskul.simpan');
 
-Route::get('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/deskripsi', [\App\Http\Controllers\EraporController::class, 'deskripsiKokurikuler'])->name('erapor.walas.kokurikuler.deskripsi');
-Route::post('/e-rapor/walas/kokurikuler/{kelompok_id}/kegiatan/{kegiatan_id}/deskripsi/simpan', [\App\Http\Controllers\EraporController::class, 'simpanDeskripsiKokurikuler'])->name('erapor.walas.kokurikuler.deskripsi.simpan');
-Route::post('/e-rapor/walas/kokurikuler/capaian/{id}/update', [\App\Http\Controllers\EraporController::class, 'updateCapaianAkhirKokurikuler'])->name('erapor.walas.kokurikuler.capaian.update');
+    // 🌟 ROUTE WALI KELAS - EKSKUL (MAPPING)
+    Route::get('/e-rapor/walas/ekstrakurikuler', [EraporController::class, 'ekstrakurikulerWalas'])->name('erapor.walas.ekskul');
+    Route::post('/e-rapor/walas/ekstrakurikuler/mapping', [EraporController::class, 'simpanMappingEkskulWalas'])->name('erapor.walas.ekskul.mapping');
 
-Route::get('/e-rapor/pembina/ekstrakurikuler', [\App\Http\Controllers\EraporController::class, 'pembinaEkskul'])->name('erapor.pembina.ekskul');
-Route::get('/e-rapor/pembina/ekstrakurikuler/{id}/anggota', [\App\Http\Controllers\EraporController::class, 'kelolaAnggotaEkskul'])->name('erapor.pembina.ekskul.anggota');
-Route::post('/e-rapor/pembina/ekstrakurikuler/{id}/simpan-nilai', [\App\Http\Controllers\EraporController::class, 'simpanNilaiEkskul'])->name('erapor.pembina.ekskul.simpan');
+    // 🌟 ROUTE WALI KELAS - DATA SISWA (BUKU INDUK)
+    Route::get('/e-rapor/walas/siswa', [EraporController::class, 'walasSiswaIndex'])->name('erapor.walas.siswa');
+    Route::post('/e-rapor/walas/siswa/simpan', [EraporController::class, 'walasSiswaSimpan'])->name('erapor.walas.siswa.simpan');
+    Route::post('/e-rapor/walas/siswa/{id}/update', [EraporController::class, 'walasSiswaUpdate'])->name('erapor.walas.siswa.update');
+    Route::post('/e-rapor/walas/siswa/{id}/hapus', [EraporController::class, 'walasSiswaHapus'])->name('erapor.walas.siswa.hapus');
+    Route::post('/e-rapor/walas/siswa/{id}/geotag', [EraporController::class, 'walasSiswaGeotag'])->name('erapor.walas.siswa.geotag');
+    Route::post('/e-rapor/walas/siswa/{id}/berkas', [EraporController::class, 'walasSiswaBerkas'])->name('erapor.walas.siswa.berkas');
 
-// ==========================================
-// 🌟 ROUTE WALI KELAS - EKSKUL (MAPPING)
-// ==========================================
-Route::get('/e-rapor/walas/ekstrakurikuler', [\App\Http\Controllers\EraporController::class, 'ekstrakurikulerWalas'])->name('erapor.walas.ekskul');
-Route::post('/e-rapor/walas/ekstrakurikuler/mapping', [\App\Http\Controllers\EraporController::class, 'simpanMappingEkskulWalas'])->name('erapor.walas.ekskul.mapping');
+    // 🌟 ROUTE WALI KELAS - KETIDAKHADIRAN
+    Route::get('/e-rapor/walas/ketidakhadiran', [EraporController::class, 'walasKetidakhadiranIndex'])->name('erapor.walas.ketidakhadiran');
+    Route::get('/e-rapor/walas/ketidakhadiran/{kelas_id}/export-pdf', [EraporController::class, 'walasKetidakhadiranPdf'])->name('erapor.walas.ketidakhadiran.pdf');
+    Route::get('/e-rapor/walas/ketidakhadiran/{kelas_id}/input', [EraporController::class, 'walasKetidakhadiranInput'])->name('erapor.walas.ketidakhadiran.input');
+    Route::post('/e-rapor/walas/ketidakhadiran/{kelas_id}/simpan', [EraporController::class, 'walasKetidakhadiranSimpan'])->name('erapor.walas.ketidakhadiran.simpan');
 
-// ==========================================
-// 🌟 ROUTE WALI KELAS - DATA SISWA (BUKU INDUK)
-// ==========================================
-Route::get('/e-rapor/walas/siswa', [\App\Http\Controllers\EraporController::class, 'walasSiswaIndex'])->name('erapor.walas.siswa');
-Route::post('/e-rapor/walas/siswa/simpan', [\App\Http\Controllers\EraporController::class, 'walasSiswaSimpan'])->name('erapor.walas.siswa.simpan');
-Route::post('/e-rapor/walas/siswa/{id}/update', [\App\Http\Controllers\EraporController::class, 'walasSiswaUpdate'])->name('erapor.walas.siswa.update');
-Route::post('/e-rapor/walas/siswa/{id}/hapus', [\App\Http\Controllers\EraporController::class, 'walasSiswaHapus'])->name('erapor.walas.siswa.hapus');
-Route::post('/e-rapor/walas/siswa/{id}/geotag', [\App\Http\Controllers\EraporController::class, 'walasSiswaGeotag'])->name('erapor.walas.siswa.geotag');
-Route::post('/e-rapor/walas/siswa/{id}/berkas', [\App\Http\Controllers\EraporController::class, 'walasSiswaBerkas'])->name('erapor.walas.siswa.berkas');
+    // 🌟 ROUTE WALI KELAS - CATATAN KELAS
+    Route::get('/e-rapor/walas/catatan', [EraporController::class, 'walasCatatanIndex'])->name('erapor.walas.catatan');
+    Route::get('/e-rapor/walas/catatan/{kelas_id}/input', [EraporController::class, 'walasCatatanInput'])->name('erapor.walas.catatan.input');
+    Route::post('/e-rapor/walas/catatan/{kelas_id}/simpan', [EraporController::class, 'walasCatatanSimpan'])->name('erapor.walas.catatan.simpan');
 
-// ==========================================
-// 🌟 ROUTE WALI KELAS - KETIDAKHADIRAN
-// ==========================================
-Route::get('/e-rapor/walas/ketidakhadiran', [\App\Http\Controllers\EraporController::class, 'walasKetidakhadiranIndex'])->name('erapor.walas.ketidakhadiran');
+    // 🌟 ROUTE WALI KELAS - CETAK LEGER
+    Route::get('/e-rapor/walas/leger', [EraporController::class, 'walasLegerIndex'])->name('erapor.walas.leger');
+    Route::get('/e-rapor/walas/leger/{kelas_id}/detail', [EraporController::class, 'walasLegerDetail'])->name('erapor.walas.leger.detail');
+    Route::get('/e-rapor/walas/leger/{kelas_id}/excel', [EraporController::class, 'walasLegerExcel'])->name('erapor.walas.leger.excel');
+    Route::get('/e-rapor/walas/leger/{kelas_id}/pdf', [EraporController::class, 'walasLegerPdf'])->name('erapor.walas.leger.pdf');
 
-// Rute ini disiapkan untuk langkah selanjutnya (Input & PDF)
-Route::get('/e-rapor/walas/ketidakhadiran/{kelas_id}/input', [\App\Http\Controllers\EraporController::class, 'walasKetidakhadiranInput'])->name('erapor.walas.ketidakhadiran.input');
-Route::get('/e-rapor/walas/ketidakhadiran/{kelas_id}/export-pdf', [\App\Http\Controllers\EraporController::class, 'walasKetidakhadiranPdf'])->name('erapor.walas.ketidakhadiran.pdf');
-Route::get('/e-rapor/walas/ketidakhadiran/{kelas_id}/input', [\App\Http\Controllers\EraporController::class, 'walasKetidakhadiranInput'])->name('erapor.walas.ketidakhadiran.input');
+    // 🌟 ROUTE WALI KELAS - CETAK RAPOR
+    Route::get('/e-rapor/walas/cetak-rapor', [EraporController::class, 'walasCetakRaporIndex'])->name('erapor.walas.cetakrapor');
+    Route::get('/e-rapor/walas/cetak-rapor/{kelas_id}/detail', [EraporController::class, 'walasCetakRaporDetail'])->name('erapor.walas.cetakrapor.detail');
+    Route::get('/e-rapor/walas/cetak-rapor/kelengkapan/{siswa_id}', [EraporController::class, 'walasCetakKelengkapan'])->name('erapor.walas.cetakrapor.kelengkapan');
+    Route::get('/e-rapor/walas/cetak-rapor/semester/{siswa_id}', [EraporController::class, 'walasCetakSemester'])->name('erapor.walas.cetakrapor.semester');
 
-// 🌟 RUTE BARU: Untuk menyimpan data absen harian
-Route::post('/e-rapor/walas/ketidakhadiran/{kelas_id}/simpan', [\App\Http\Controllers\EraporController::class, 'walasKetidakhadiranSimpan'])->name('erapor.walas.ketidakhadiran.simpan');
-
-// ==========================================
-// 🌟 ROUTE WALI KELAS - CATATAN KELAS
-// ==========================================
-Route::get('/e-rapor/walas/catatan', [\App\Http\Controllers\EraporController::class, 'walasCatatanIndex'])->name('erapor.walas.catatan');
-Route::get('/e-rapor/walas/catatan/{kelas_id}/input', [\App\Http\Controllers\EraporController::class, 'walasCatatanInput'])->name('erapor.walas.catatan.input');
-Route::post('/e-rapor/walas/catatan/{kelas_id}/simpan', [\App\Http\Controllers\EraporController::class, 'walasCatatanSimpan'])->name('erapor.walas.catatan.simpan');
-
-// ==========================================
-// 🌟 ROUTE WALI KELAS - CETAK LEGER
-// ==========================================
-Route::get('/e-rapor/walas/leger', [\App\Http\Controllers\EraporController::class, 'walasLegerIndex'])->name('erapor.walas.leger');
-Route::get('/e-rapor/walas/leger/{kelas_id}/excel', [\App\Http\Controllers\EraporController::class, 'walasLegerExcel'])->name('erapor.walas.leger.excel');
-Route::get('/e-rapor/walas/leger', [\App\Http\Controllers\EraporController::class, 'walasLegerIndex'])->name('erapor.walas.leger');
-
-// 🌟 RUTE BARU UNTUK DETAIL LEGER
-Route::get('/e-rapor/walas/leger/{kelas_id}/detail', [\App\Http\Controllers\EraporController::class, 'walasLegerDetail'])->name('erapor.walas.leger.detail');
-Route::get('/e-rapor/walas/leger/{kelas_id}/excel', [\App\Http\Controllers\EraporController::class, 'walasLegerExcel'])->name('erapor.walas.leger.excel');
-Route::get('/e-rapor/walas/leger/{kelas_id}/pdf', [\App\Http\Controllers\EraporController::class, 'walasLegerPdf'])->name('erapor.walas.leger.pdf');
-
-// ==========================================
-// 🌟 ROUTE WALI KELAS - CETAK RAPOR
-// ==========================================
-Route::get('/e-rapor/walas/cetak-rapor', [\App\Http\Controllers\EraporController::class, 'walasCetakRaporIndex'])->name('erapor.walas.cetakrapor');
-Route::get('/e-rapor/walas/cetak-rapor/{kelas_id}/detail', [\App\Http\Controllers\EraporController::class, 'walasCetakRaporDetail'])->name('erapor.walas.cetakrapor.detail');
-
-// Route Detail Cetak Rapor (Yang sudah ada)
-Route::get('/e-rapor/walas/cetak-rapor/{kelas_id}/detail', [\App\Http\Controllers\EraporController::class, 'walasCetakRaporDetail'])->name('erapor.walas.cetakrapor.detail');
-
-// 🌟 ROUTE BARU: Cetak Kelengkapan Rapor (Cover & Biodata)
-Route::get('/e-rapor/walas/cetak-rapor/kelengkapan/{siswa_id}', [\App\Http\Controllers\EraporController::class, 'walasCetakKelengkapan'])->name('erapor.walas.cetakrapor.kelengkapan');
-Route::get('/e-rapor/walas/cetak-rapor/semester/{siswa_id}', [\App\Http\Controllers\EraporController::class, 'walasCetakSemester'])->name('erapor.walas.cetakrapor.semester');
-
-// 🌟 ROUTE PENGATURAN SEKOLAH (ADMIN)
-Route::get('/e-rapor/admin/pengaturan-sekolah', [\App\Http\Controllers\EraporController::class, 'pengaturanSekolah'])->name('erapor.admin.pengaturan');
-Route::post('/e-rapor/admin/pengaturan-sekolah', [\App\Http\Controllers\EraporController::class, 'updatePengaturanSekolah'])->name('erapor.admin.pengaturan.update');
+    // 🌟 ROUTE PENGATURAN SEKOLAH (ADMIN)
+    Route::get('/e-rapor/admin/pengaturan-sekolah', [EraporController::class, 'pengaturanSekolah'])->name('erapor.admin.pengaturan');
+    Route::post('/e-rapor/admin/pengaturan-sekolah', [EraporController::class, 'updatePengaturanSekolah'])->name('erapor.admin.pengaturan.update');
+    
     // --- ROUTE DATA PENGGUNA ---
     Route::get('/users', [UserController::class, 'index']);
     Route::post('/users', [UserController::class, 'store']);
@@ -238,6 +214,7 @@ Route::post('/e-rapor/admin/pengaturan-sekolah', [\App\Http\Controllers\EraporCo
     Route::get('/mata-pelajaran/template', [MataPelajaranController::class, 'downloadTemplate']);
     Route::post('/mata-pelajaran/update-urutan', [MataPelajaranController::class, 'updateUrutan'])->name('mata-pelajaran.update-urutan');
     Route::post('/mata-pelajaran/{id}/mapping', [\App\Http\Controllers\MataPelajaranController::class, 'updateMapping']);
+    
     Route::get('/pembelajaran', [\App\Http\Controllers\PembelajaranController::class, 'index'])->name('pembelajaran.index');
     Route::post('/pembelajaran', [\App\Http\Controllers\PembelajaranController::class, 'store'])->name('pembelajaran.store');
     
@@ -249,7 +226,6 @@ Route::post('/e-rapor/admin/pengaturan-sekolah', [\App\Http\Controllers\EraporCo
     Route::get('/kelas/{id}/mapping', [KelasController::class, 'mapping']);
     Route::post('/kelas/{id}/mapping', [KelasController::class, 'storeMapping']);
     Route::post('/kelas/{id}/mapping/remove/{siswa_id}', [KelasController::class, 'removeMapping']);
-    // Rute Undo Mapping Data Kelas
     Route::post('/kelas/{kelas_id}/mapping/undo', [KelasController::class, 'undoMapping']);
 
     // --- RUTE SISWA ---
@@ -282,7 +258,6 @@ Route::post('/e-rapor/admin/pengaturan-sekolah', [\App\Http\Controllers\EraporCo
     Route::post('/alumni/tarik-data', [AlumniController::class, 'tarikData']);
     Route::put('/alumni/{id}', [AlumniController::class, 'update']);
     Route::delete('/alumni/{id}', [AlumniController::class, 'destroy']);
-    // Tambahkan di dalam grup middleware auth
     Route::post('/alumni/batal-tarik', [AlumniController::class, 'batalTarikData']);
 
     // --- RUTE PKL ---
@@ -295,13 +270,11 @@ Route::post('/e-rapor/admin/pengaturan-sekolah', [\App\Http\Controllers\EraporCo
     Route::delete('/pkl/{id}', [PklController::class, 'destroyPkl']);
     Route::post('/pkl/{perusahaan_id}/tarik-kelas', [PklController::class, 'tarikKelas']);
     Route::delete('/pkl/{perusahaan_id}/kelas/{kelas_id}', [PklController::class, 'hapusKelasMapping']);
-    // Rute Hapus Massal Mapping PKL
     Route::delete('/pkl/{perusahaan_id}/kelas/{kelas_id}/hapus-massal', [PklController::class, 'destroyMassal']);
 
     // Rute Data US-1
     Route::get('/us-1', [\App\Http\Controllers\Us1Controller::class, 'index']);
     Route::put('/us-1/{id}', [\App\Http\Controllers\Us1Controller::class, 'update']);
-    // 🌟 RUTE BARU UNTUK EXPORT
     Route::get('/us-1/export/excel', [\App\Http\Controllers\Us1Controller::class, 'exportExcel']);
     Route::get('/us-1/export/pdf', [\App\Http\Controllers\Us1Controller::class, 'exportPdf']);
 
